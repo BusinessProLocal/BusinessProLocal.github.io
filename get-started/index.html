@@ -95,6 +95,13 @@ section.block#plans{max-width:1280px}
 .tier .one-time{margin:0;color:var(--teal);font-weight:700}
 .tier .ready-time{margin:-6px 0 0;color:var(--muted);font-size:.88rem}
 .tier li.seo{color:var(--ink);font-weight:700}
+.tiers{align-items:start}
+.tier-head{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;cursor:pointer}
+.tier-head .tier-for{margin:0}
+.tier-see{font:inherit;cursor:pointer;display:inline-block;margin-top:4px;padding:10px 18px;border-radius:999px;border:2px solid var(--gold);background:transparent;color:var(--gold);font-weight:800;font-size:.95rem}
+.tier-see:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.tier-more{display:flex;flex-direction:column;gap:12px;flex:1}
+.tier-more[hidden]{display:none}
 .demo-grid{display:grid;gap:20px;grid-template-columns:repeat(4,minmax(0,1fr))}
 .demo-card{display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(170deg,#152060,var(--panel));border:1px solid var(--blue);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.35)}
 .demo-card img,.demo-placeholder{width:100%;aspect-ratio:4/3;object-fit:cover}
@@ -182,81 +189,58 @@ nav.site-nav .nav-menu{display:none}
   <div class="nav-side" data-no-gold><a href="my-story/">My Story</a><a href="faq/">FAQ</a><a href="get-started/" aria-current="page">Get Started</a></div>
 </nav>
 
-<section class="block" id="start">
-  <h2>Get started</h2>
-  <p class="lead">Tell us about your business and we'll reach out.</p>
-  <form id="startForm" autocomplete="off">
-    <div class="two">
-      <label for="fName">Your name<input id="fName" autocomplete="off" required maxlength="200" spellcheck="true" lang="en-US"></label>
-      <label for="fBiz">Business name<input id="fBiz" autocomplete="off" required maxlength="200" spellcheck="true" lang="en-US"></label>
-    </div>
-    <div class="two">
-      <label for="fPhone">Phone<input id="fPhone" autocomplete="off" type="tel" maxlength="100" spellcheck="false"></label>
-      <label for="fEmail">Email<input id="fEmail" autocomplete="off" type="email" required maxlength="320" spellcheck="false"></label>
-    </div>
-    <label for="fAddress">Business address<input id="fAddress" required maxlength="500" autocomplete="off" spellcheck="true" lang="en-US"></label>
-    <label for="fType">Type of business<select id="fType" autocomplete="off" required>
-      <option value="">Choose your business type</option>
-      <option>Barbershop</option><option>Hair salon</option><option>Nail salon &amp; spa</option>
-      <option>Tattoo &amp; piercing</option><option>Pet services</option><option>Auto shop</option>
-      <option>Repair shop</option><option>Retail &amp; gift shop</option><option>Pet shop</option>
-      <option>Makers &amp; crafts</option><option>Home services</option><option>Lawn care</option>
-      <option>Handyman</option><option>Construction &amp; home building</option><option>Custom</option>
-    </select><input id="fCustomType" autocomplete="off" maxlength="80" placeholder="Type your business (bakery, florist...)" spellcheck="true" lang="en-US" hidden disabled></label>
-    <label class="question-field" for="fMsg">Questions? (optional)<textarea id="fMsg" autocomplete="off" rows="2" maxlength="2000" spellcheck="true" lang="en-US"></textarea></label>
-    <div hidden aria-hidden="true"><label for="fWebsite">Leave this blank<input id="fWebsite" name="website" tabindex="-1" autocomplete="off"></label></div>
-      <p class="cards-promo">100 free business cards with any monthly plan &mdash; printed with a QR code to your site.</p>
-    <button class="btn solid" type="submit">Next: See Your Plans</button>
-    <p id="formMsg" role="status"></p>
-  </form>
-</section>
 
-<!-- 11/10 (Tom): plans stay hidden until the Get Started form is filled out -->
-<section class="block" id="plans" hidden>
-  <h2>Plans &amp; Pricing</h2>
-  <p class="lead">Prices are the same for every business.</p>
-  <p id="plansThanks" class="plans-thanks" role="status" hidden></p>
+
+<!-- 11/29 (Tom): no name form here any more. The plans show right away; tap a plan to see its
+     price and everything that comes with it. Name and email are only asked at Sign up. -->
+<section class="block" id="plans">
+  <h2>Get started</h2>
+  <p class="lead">Pick the plan that fits your business. Tap a plan to see the price and everything that comes with it.</p>
+  <p id="customNote" class="plans-thanks" hidden>Building something custom? Pick the plan closest to what you need, or <a href="sms:+12075604262">message us</a> and we'll put a custom quote together.</p>
   <div class="tiers">
-    <div class="tier">
-      <h3>ProGo</h3>
+    <div class="tier" data-plan="progo">
+      <div class="tier-head"><h3>ProGo</h3><p class="tier-for">Your website</p><button type="button" class="tier-open tier-see" aria-expanded="false" aria-controls="more-progo">See price &amp; details</button></div>
+      <div class="tier-more" id="more-progo" hidden>
       <div class="price"><b>$199</b> one time</div>
-      <p class="tier-for">Your website</p>
       <p class="one-time">No monthly fee &mdash; it&rsquo;s yours</p>
       <p class="ready-time">Ready in 5&ndash;7 business days after you approve your preview</p>
       <ul><li class="seo">Google-ready SEO, voice search + Google Business Profile setup</li><li>5 pages: Home, Services, About, Gallery, Contact</li><li>Built to fit every phone</li><li>Tap to call, email and get directions</li><li>Your logo, colors and photos</li><li>Free logo design</li><li>5 rounds of changes included</li><li>We put it online, then hand it off to you</li></ul>
       <a class="btn solid" href="CUSTOMER/join.html?plan=progo">SELECT</a>
+      </div>
     </div>
-    <div class="tier">
-      <h3>Professional</h3>
+    <div class="tier" data-plan="professional">
+      <div class="tier-head"><h3>Professional</h3><p class="tier-for">Customers ask for quotes</p><button type="button" class="tier-open tier-see" aria-expanded="false" aria-controls="more-professional">See price &amp; details</button></div>
+      <div class="tier-more" id="more-professional" hidden>
       <div class="price"><b>$299</b> setup · <b>$59</b>/month</div>
-      <p class="tier-for">Customers ask for quotes</p>
       <p class="first-month-free">First month free</p>
       <p class="cards-promo">100 free business cards when you sign up, QR code to your site included.</p>
       <p class="split-price" hidden>or 3 monthly payments of $99.67</p>
       <ul><li class="seo">Google-ready SEO, voice search + Google Business Profile setup</li><li>Full Business Pro website</li><li>Online quote and estimate requests</li><li>A text the minute a request comes in</li><li>Business Pro Office to track every job</li><li>Hosting, security, backups and local support</li><li>Great for lawn care, contractors and home services</li></ul>
       <a class="btn solid" href="CUSTOMER/join.html?plan=professional">SELECT</a>
+      </div>
     </div>
-    <div class="tier">
-      <h3>Professional Plus</h3>
+    <div class="tier" data-plan="professional-plus">
+      <div class="tier-head"><h3>Professional Plus</h3><p class="tier-for">Customers book and pay online</p><button type="button" class="tier-open tier-see" aria-expanded="false" aria-controls="more-professional-plus">See price &amp; details</button></div>
+      <div class="tier-more" id="more-professional-plus" hidden>
       <div class="price"><b>$349</b> setup · <b>$89</b>/month</div>
-      <p class="tier-for">Customers book and pay online</p>
       <p class="first-month-free">First month free</p>
       <p class="cards-promo">100 free business cards when you sign up, QR code to your site included.</p>
       <p class="split-price" hidden>or 3 monthly payments of $116.33</p>
       <ul><li class="seo">Google-ready SEO, voice search + Google Business Profile setup</li><li>Everything in Professional</li><li>Online booking, 24/7</li><li>Booking texts and reminders</li><li>Staff portals and schedules</li><li>Point of sale for services and tips</li><li>Staff pay reports and bookkeeping</li><li>Great for barbers, salons, nails and tattoo</li></ul>
       <a class="btn solid" href="CUSTOMER/join.html?plan=professional-plus">SELECT</a>
+      </div>
     </div>
-    <div class="tier top">
-      <h3>Business Pro</h3>
+    <div class="tier top" data-plan="business-pro">
+      <div class="tier-head"><h3>Business Pro</h3><p class="tier-for">Sell products online</p><button type="button" class="tier-open tier-see" aria-expanded="false" aria-controls="more-business-pro">See price &amp; details</button></div>
+      <div class="tier-more" id="more-business-pro" hidden>
       <div class="price"><b>$599</b> setup · <b>$149</b>/month</div>
-      <p class="tier-for">Sell products online</p>
       <p class="first-month-free">First month free</p>
       <p class="cards-promo">100 free business cards when you sign up, QR code to your site included.</p>
       <p class="split-price" hidden>or 3 monthly payments of $199.67</p>
       <ul><li class="seo">Google-ready SEO, voice search + Google Business Profile setup</li><li>Everything in Professional Plus</li><li>Online storefront and shopping cart</li><li>Product photos and pricing</li><li>Orders, packing and shipping</li><li>Inventory and promotions</li></ul>
       <a class="btn solid" href="CUSTOMER/join.html?plan=business-pro">SELECT</a>
-    </div>
-  </div>
+      </div>
+    </div>  </div>
 </section>
 
 <footer>
@@ -265,121 +249,25 @@ nav.site-nav .nav-menu{display:none}
 
 
 <script>
-// Custom: the dropdown turns into a typing box in the same spot. Leave it empty to get the list back.
-const typeSelect = document.getElementById("fType");
-const customType = document.getElementById("fCustomType");
-function showCustomType(on) {
-  typeSelect.hidden = on;
-  customType.hidden = !on;
-  customType.disabled = !on;
-  customType.required = on;
-  typeSelect.parentElement.htmlFor = on ? "fCustomType" : "fType";
-}
-typeSelect.addEventListener("change", function (event) {
-  showCustomType(this.value === "Custom");
-  if (this.value === "Custom" && event.isTrusted) customType.focus();
-});
-// 11/12 (Tom): industry links on the home page open this form with that industry already picked (?type=...)
+// 11/29 (Tom): tap a plan to see its price and details. ?plan=progo (from a Website Check report
+// or the home page cards) opens that plan right away.
 (function () {
-  const picked = new URLSearchParams(location.search).get("type");
-  if (!picked) return;
-  const match = [...typeSelect.options].find(o => o.value && o.value.toLowerCase() === picked.toLowerCase());
-  if (!match) return;
-  // 11/24 (TEST ALL): a form saved earlier filled in another type and the link's type was ignored.
-  // Now the link's type wins until the visitor picks one themselves on this page.
-  let pickedByHand = false;
-  typeSelect.addEventListener("change", event => { if (event.isTrusted) pickedByHand = true; });
-  function apply() {
-    if (pickedByHand) return;
-    typeSelect.value = match.value;
-    showCustomType(match.value === "Custom");
+  const tiers = [...document.querySelectorAll(".tier[data-plan]")];
+  function open(tier, on) {
+    const btn = tier.querySelector(".tier-open"), more = tier.querySelector(".tier-more");
+    more.hidden = !on;
+    btn.setAttribute("aria-expanded", String(on));
+    btn.textContent = on ? "Hide details" : "See price & details";
+    tier.classList.toggle("open", on);
   }
-  apply();
-  document.addEventListener("DOMContentLoaded", apply); // after form-helpers puts the saved form back
-  window.addEventListener("load", apply);
-  // the form helper refills the form after the page shows, so pick again right after it
-  window.addEventListener("pageshow", () => requestAnimationFrame(() => requestAnimationFrame(apply)));
+  // the whole top of the card (name, who it's for, the button) opens it
+  tiers.forEach(tier => tier.querySelector(".tier-head").addEventListener("click", () => open(tier, tier.querySelector(".tier-more").hidden)));
+  const params = new URLSearchParams(location.search);
+  const picked = tiers.find(t => t.dataset.plan === params.get("plan"));
+  if (picked) { open(picked, true); requestAnimationFrame(() => picked.scrollIntoView({ behavior: "smooth", block: "start" })); }
+  if (params.get("type") === "Custom") document.getElementById("customNote").hidden = false;
 })();
-customType.addEventListener("blur", function () {
-  if (!this.value.trim()) { typeSelect.value = ""; showCustomType(false); }
-});
-async function sendLeadAlert(lead, website) {
-  const payload = JSON.stringify({ ...lead, website, requestId: crypto.randomUUID() });
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    try {
-      const response = await fetch("https://business-pro-local.onrender.com/lead", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: payload,
-        signal: AbortSignal.timeout(60000)
-      });
-      if (!response.ok) throw new Error(`Lead alert failed (${response.status}).`);
-      const result = await response.json();
-      if (result.ok !== true) throw new Error("Lead alert was not accepted.");
-      return;
-    } catch (error) {
-      console.warn(`Lead alert attempt ${attempt + 1} failed:`, error);
-      if (attempt === 0) {
-        await new Promise(resolve => setTimeout(resolve, 3000));
-      } else {
-        document.getElementById("plansThanks").textContent +=
-          " Your information is available for this tab's visit, but we couldn't send the email alert. Please contact businessprolocal207@gmail.com.";
-      }
-    }
-  }
-}
-document.getElementById("startForm").addEventListener("submit", function (e) {
-  e.preventDefault();
-  const name = document.getElementById("fName").value.trim();
-  const lead = {
-    name,
-    business: document.getElementById("fBiz").value.trim(),
-    phone: document.getElementById("fPhone").value.trim(),
-    email: document.getElementById("fEmail").value.trim(),
-    address: document.getElementById("fAddress").value.trim(),
-    businessType: document.getElementById("fType").value === "Custom"
-      ? document.getElementById("fCustomType").value.trim() : document.getElementById("fType").value,
-    questions: document.getElementById("fMsg").value.trim(),
-    dateTime: new Date().toISOString()
-  };
-
-  if (!lead.businessType) {
-    document.getElementById("formMsg").textContent = "Please enter your type of business.";
-    document.getElementById("fCustomType").focus();
-    return;
-  }
-  try {
-    const leads = JSON.parse(sessionStorage.getItem("businessProLeads") || "[]");
-    if (!Array.isArray(leads)) {
-      throw new Error("Saved lead data is not in the expected format.");
-    }
-    leads.push(lead);
-    sessionStorage.setItem("businessProLeads", JSON.stringify(leads));
-  } catch (error) {
-    console.error("Lead save error:", error);
-    document.getElementById("formMsg").textContent =
-      "We couldn't save your information in this browser. Please check your browser storage settings and try again.";
-    return;
-  }
-
-  document.getElementById("formMsg").textContent = "";
-  const plans = document.getElementById("plans");
-  plans.hidden = false;
-  const thanks = document.getElementById("plansThanks");
-  thanks.textContent = `Thanks for joining us, ${name.split(/\s+/)[0]}! Here are your plans.`;
-  thanks.hidden = false;
-  plans.scrollIntoView({ behavior: "smooth", block: "start" });
-  void sendLeadAlert(lead, document.getElementById("fWebsite").value);
-});
 </script>
-<script>
-// 11/10 (Tom): plans show only after the form is sent. Same visit (same tab) keeps them showing so they don't retype.
-try {
-  const seen = JSON.parse(sessionStorage.getItem("businessProLeads") || "[]");
-  if (Array.isArray(seen) && seen.length) document.getElementById("plans").hidden = false;
-} catch (e) {}
-</script>
-<script src="CUSTOMER/form-helpers.js"></script>
 <script src="../site-menu.js?v=2"></script>
 <script src="../visit.js?v=1" defer></script>
 </body>
