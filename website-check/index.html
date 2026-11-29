@@ -252,10 +252,29 @@ nav.site-nav .site-burger-panel a:hover{background:#f4f4f5}
   function showError(msg) { errorBox.textContent = msg; errorBox.hidden = false; }
   function value(id) { return document.getElementById(id).value.trim(); }
 
-  var NEXT = '<div class="next"><p>Business Pro builds websites that pass every one of these checks.</p>' +
-    '<p style="font-weight:600">We build it, test it and set up Google for you, and you approve it before it goes live. ProGo websites start at <span style="white-space:nowrap">$199 one-time.</span></p>' +
-    '<a class="cta" href="get-started/">Get Started</a><a class="cta ghost" href="demos/">See Demos</a></div>' +
-    '<p style="text-align:center"><button class="again" type="button" id="again">Check another website</button></p>';
+  // 11/29 (Tom): the button follows the plan that fits their website.
+  // ProGo fit → "Fix it for $199". Bigger plans → "See the plan built for …" with no price here.
+  function nextStep(report) {
+    var fit = report.fit, button, line;
+    if (fit && fit.plan === "progo") {
+      var none = report.kind === "none" || report.kind === "social";
+      line = none
+        ? 'Our ProGo website fits you: up to 5 pages, set up on Google for you, and you approve it before it goes live.'
+        : 'Your website has ' + esc(report.pageCount || 1) + ' page' + (report.pageCount === 1 ? '' : 's') + ', so our ProGo plan fits. We rebuild it, set up Google for you, and you approve it before it goes live.';
+      button = '<a class="cta" href="get-started/?plan=progo">' + (none ? 'Build it for $199' : 'Fix it for $199') + '</a>';
+    } else if (fit) {
+      line = 'Your website ' + (fit.plan === "business-pro" ? 'sells online' : fit.plan === "professional-plus" ? 'takes bookings for a whole team' : fit.reason === "takes bookings" ? 'takes bookings' : 'has ' + esc(report.pageCount) + ' pages') +
+        ', so it needs more than a basic website. We build it, set up Google for you, and you approve it before it goes live.';
+      button = '<a class="cta" href="get-started/?plan=' + esc(fit.plan) + '">See the plan built for ' + esc(fit.type) + '</a>';
+    } else {
+      line = 'We build it, test it and set up Google for you, and you approve it before it goes live.';
+      button = '<a class="cta" href="get-started/">Get Started</a>';
+    }
+    var checked = report.kind === "checked";
+    return '<div class="next"><p>Business Pro builds websites that pass ' + (checked ? 'every one of these checks' : 'all 15 of our checks') + '.</p>' +
+      '<p style="font-weight:600">' + line + '</p>' + button + '<a class="cta ghost" href="demos/">See Demos</a></div>' +
+      '<p style="text-align:center"><button class="again" type="button" id="again">Check another website</button></p>';
+  }
 
   function cut(text, max) {
     text = String(text || "").replace(/\s+/g, " ").trim();
@@ -299,7 +318,7 @@ nav.site-nav .site-burger-panel a:hover{background:#f4f4f5}
       var ordered = fails.concat(report.checks.filter(function (c) { return c.pass; }));
       if (window.WebsiteCheckExamples) WebsiteCheckExamples.setBrand(report.brand);
       html = (sharedFor ? '<p class="for">Website report for <b>' + esc(sharedFor) + '</b></p>' : '') + '<div class="score"><div class="ring"><b>' + report.passed + '/' + report.total + '</b><small>GRADE ' + esc(report.grade) + '</small></div>' +
-        '<h2>' + headline + '</h2><p class="site">' + esc(report.url) + '</p></div>' +
+        '<h2>' + headline + '</h2><p class="site">' + esc(report.url) + '</p>' + (report.pageCount ? '<p class="site">' + esc(report.pageCount) + ' page' + (report.pageCount === 1 ? '' : 's') + ' found</p>' : '') + '</div>' +
         listingPreview(report) +
         '<ul class="checks">' + ordered.map(function (c) {
           return '<li class="' + (c.pass ? "pass" : "fail") + '"><span class="mark">' + (c.pass ? "✓" : "✗") + '</span><span class="label">' + esc(c.label) + '</span>' +
@@ -308,7 +327,7 @@ nav.site-nav .site-burger-panel a:hover{background:#f4f4f5}
     } else {
       html = '<p class="message">' + esc(report.message) + '</p>';
     }
-    result.innerHTML = html + shareBox(report) + NEXT;
+    result.innerHTML = html + shareBox(report) + nextStep(report);
     var copyBtn = result.querySelector(".share-copy");
     if (copyBtn) copyBtn.addEventListener("click", function () {
       var link = copyBtn.getAttribute("data-link");
