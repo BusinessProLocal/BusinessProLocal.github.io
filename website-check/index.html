@@ -102,6 +102,8 @@ form input:focus{outline:2px solid #000;outline-offset:1px}
 .next p{font-weight:800;margin:0 0 6px}
 .cta{display:inline-block;margin:10px 6px 0;padding:14px 28px;border-radius:999px;background:#111;color:#fff;font-weight:800;letter-spacing:.05em;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.18)}
 .cta.ghost{background:#fff;color:#000;border:2px solid #000;box-shadow:none}
+.cta.plan-cta{display:inline-flex;flex-direction:column;align-items:center;line-height:1.2;vertical-align:middle}
+.cta.plan-cta small{display:block;margin-top:3px;font-size:.72em;font-weight:600;letter-spacing:.02em;opacity:.85}
 .again{background:none;border:0;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;margin-top:16px}
 .foot{margin:34px 0 0;text-align:center;font-size:.9rem;color:var(--muted);font-weight:600}
 .foot a{text-underline-offset:3px}
@@ -253,7 +255,7 @@ nav.site-nav .site-burger-panel a:hover{background:#f4f4f5}
   function value(id) { return document.getElementById(id).value.trim(); }
 
   // 11/29 (Tom): the button follows the plan that fits their website.
-  // ProGo fit → "Fix it for $199". Bigger plans → "See the plan built for …" with no price here.
+  // ProGo fit → "Fix it for $199". Bigger plans → the plan's name. Both say "Best plan for you" underneath; no price on bigger plans.
   function nextStep(report) {
     var fit = report.fit, button, line;
     if (fit && fit.plan === "progo") {
@@ -261,11 +263,12 @@ nav.site-nav .site-burger-panel a:hover{background:#f4f4f5}
       line = none
         ? 'Our ProGo website fits you: up to 5 pages, set up on Google for you, and you approve it before it goes live.'
         : 'Your website has ' + esc(report.pageCount || 1) + ' page' + (report.pageCount === 1 ? '' : 's') + ', so our ProGo plan fits. We rebuild it, set up Google for you, and you approve it before it goes live.';
-      button = '<a class="cta" href="get-started/?plan=progo">' + (none ? 'Build it for $199' : 'Fix it for $199') + '</a>';
+      button = '<a class="cta plan-cta" href="get-started/?plan=progo">' + (none ? 'Build it for $199' : 'Fix it for $199') + '<small>Best plan for you</small></a>';
     } else if (fit) {
       line = 'Your website ' + (fit.plan === "business-pro" ? 'sells online' : fit.plan === "professional-plus" ? 'takes bookings for a whole team' : fit.reason === "takes bookings" ? 'takes bookings' : 'has ' + esc(report.pageCount) + ' pages') +
         ', so it needs more than a basic website. We build it, set up Google for you, and you approve it before it goes live.';
-      button = '<a class="cta" href="get-started/?plan=' + esc(fit.plan) + '">See the plan built for ' + esc(fit.type) + '</a>';
+      // 11/29 (Tom): the button is the plan's name, with "Best plan for you" small under it (no price)
+      button = '<a class="cta plan-cta" href="get-started/?plan=' + esc(fit.plan) + '">' + esc(fit.name) + '<small>Best plan for you</small></a>';
     } else {
       line = 'We build it, test it and set up Google for you, and you approve it before it goes live.';
       button = '<a class="cta" href="get-started/">Get Started</a>';
