@@ -34,6 +34,19 @@
   var page = function (inner) { return '<div class="mx-pgbody">' + inner + '</div>'; };
   var IMGS = '<span style="background:#a1887f"></span><span style="background:#6d4c41"></span><span style="background:#bcaaa4"></span><span style="background:#795548"></span><span style="background:#8d6e63"></span>';
 
+  // 11/29 (Tom): pieces for checks 16 and 17
+  var socialRow = '<div class="mx-social"><span class="fb">f</span><span class="ig">◎</span></div>';
+  var wixMark = '<span class="mx-ico mx-wix">Wix</span>';
+  var fbPage = function (ico, name, line, addr) {
+    return '<div class="mx-fbpage">' + (addr ? '<div class="mx-addr">' + addr + '</div>' : "") + '<div class="mx-fbcover"></div><div class="mx-fbbody">' + ico + '<div><b>' + name + '</b><small>' + line + '</small></div></div><div class="mx-fbfollow">👍 Follow</div></div>';
+  };
+  // a menu bar; locked = the old fixed-width page (too wide, Call button runs off the edge)
+  var navBar = function (locked) {
+    return locked
+      ? '<div class="mx-navbar"><span>Home</span><span>Services</span><span>About</span><span>Gallery</span><span>Reviews</span><span>Contact</span><span class="mx-navcall">📞 Call</span></div>'
+      : '<div class="mx-navbar fits"><span>☰ Menu</span><span class="mx-navname">' + BIZ + '</span><span class="mx-navcall">📞 Call</span></div>';
+  };
+
   // 11/24 (Tom): every check gets BOTH a Phone example and a Computer example, phone first
   return {
     pages: { views: {
@@ -145,6 +158,28 @@
       "Computer example": {
         without: pc(tab(mark, BIZ, true), HOST, '<div class="mx-hero">' + mark + '<p>Welcome!</p></div>') + '<div class="mx-note">The top is just a logo picture and "Welcome!" Google reads no headline, so it can\'t tell what you do.</div>',
         with: pc(tab(mark, BIZ, true), HOST, '<div class="mx-hero"><b>' + BIZ + '</b><p>What you do, in your town, Maine</p></div>') + '<div class="mx-note good">Google reads: "' + BIZ + ', what you do, in your town." Now it knows who to show you to.</div>'
+      }
+    } },
+    // 11/29 (Tom): check 16 — their Facebook/Instagram buttons go to the website builder's page (Wix), not theirs
+    social: { views: {
+      "Phone example": {
+        without: phone(page('<div class="mx-hero"><b>' + BIZ + '</b><p>Follow us</p>' + socialRow + '</div>') + '<div class="mx-tapped">They tap Facebook…</div>' + fbPage(wixMark, "Wix.com", "Website builder · 3.4M followers", "facebook.com/wix")) + '<div class="mx-note">They land on Wix\'s page, not yours. They never see your posts or reviews.</div>',
+        with: phone(page('<div class="mx-hero"><b>' + BIZ + '</b><p>Follow us</p>' + socialRow + '</div>') + '<div class="mx-tapped">They tap Facebook…</div>' + fbPage(mark, BIZ, "Your posts, photos and reviews", "facebook.com/yourbusiness")) + '<div class="mx-note good">They land on YOUR page and can follow you.</div>'
+      },
+      "Computer example": {
+        without: pc(tab('<span class="mx-ico mx-fbico">f</span>', "Wix.com | Facebook", true), "facebook.com/wix", fbPage(wixMark, "Wix.com", "Website builder · 3.4M followers", "")) + '<div class="mx-note">Your Facebook button opened Wix\'s page. That customer is gone.</div>',
+        with: pc(tab('<span class="mx-ico mx-fbico">f</span>', BIZ + " | Facebook", true), "facebook.com/yourbusiness", fbPage(mark, BIZ, "Your posts, photos and reviews", "")) + '<div class="mx-note good">Your button opens your own page.</div>'
+      }
+    } },
+    // 11/29 (Tom): check 17 — the page is locked at one width, so a smaller screen cuts off the menu and Call button
+    fit: { views: {
+      "Phone example": {
+        without: phone('<div class="mx-clip"><div class="mx-wide">' + navBar(true) + '<div class="mx-hero"><b>' + BIZ + '</b><p>Roofing, gutters and repairs</p></div></div></div><div class="mx-hscroll"></div>') + '<div class="mx-note">The page doesn\'t shrink, so the Call button is off the edge and they have to scroll sideways.</div>',
+        with: phone(navBar(false) + '<div class="mx-hero"><b>' + BIZ + '</b><p>Roofing, gutters and repairs</p><div class="mx-btn">📞 Call Now</div></div>') + '<div class="mx-note good">Everything fits the screen. Menu and Call button right there.</div>'
+      },
+      "Computer example": {
+        without: pc(tab(mark, BIZ, true), HOST, '<div class="mx-clip"><div class="mx-wide">' + navBar(true) + '<div class="mx-hero"><b>' + BIZ + '</b><p>Roofing, gutters and repairs</p></div></div></div><div class="mx-hscroll"></div>') + '<div class="mx-note">On a smaller laptop or half-size window, the menu and Call button get cut off.</div>',
+        with: pc(tab(mark, BIZ, true), HOST, navBar(false) + '<div class="mx-hero"><b>' + BIZ + '</b><p>Roofing, gutters and repairs</p><div class="mx-btn">📞 Call Now</div></div>') + '<div class="mx-note good">The page shrinks to fit the window. Nothing gets cut off.</div>'
       }
     } },
     icon: { views: {
