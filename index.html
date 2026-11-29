@@ -338,6 +338,21 @@ document.querySelectorAll('a.tier').forEach(function(a){a.addEventListener('clic
   a.classList.add('picked'); setTimeout(function(){location.href=a.href},350);});});
 window.addEventListener('pageshow',function(){document.querySelectorAll('a.tier.picked').forEach(function(x){x.classList.remove('picked')})});
 </script>
+<script>
+// 11/29 (Tom): all 4 plan cards the same size, even when they sit in two rows (tablets, phones)
+(function () {
+  const cards = [...document.querySelectorAll("a.tier")];
+  function even() {
+    cards.forEach(c => { c.style.minHeight = ""; });
+    const tallest = Math.max(...cards.map(c => c.getBoundingClientRect().height));
+    cards.forEach(c => { c.style.minHeight = tallest + "px"; });
+  }
+  window.addEventListener("load", even);
+  window.addEventListener("resize", () => requestAnimationFrame(even));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(even);
+  even();
+})();
+</script>
 <script src="site-menu.js?v=2"></script>
 <script src="visit.js?v=1" defer></script>
 </body>

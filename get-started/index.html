@@ -95,7 +95,13 @@ section.block#plans{max-width:1280px}
 .tier .one-time{margin:0;color:var(--teal);font-weight:700}
 .tier .ready-time{margin:-6px 0 0;color:var(--muted);font-size:.88rem}
 .tier li.seo{color:var(--ink);font-weight:700}
-.tiers{align-items:start}
+/* 11/29 (Tom): all 4 plan cards the same size, SELECT buttons lined up across the bottom,
+   and Business Pro gets the same border as the others */
+.tiers{align-items:stretch}
+.tiers .tier.top{border:1px solid #d6d6d6!important}
+.tier-more{flex:1}
+.tier-more ul{flex:1}
+.tier-more .btn{margin-top:auto}
 .tier-head{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;cursor:pointer}
 .tier-head .tier-for{margin:0}
 .tier-see{font:inherit;cursor:pointer;display:inline-block;margin-top:4px;padding:10px 18px;border-radius:999px;border:2px solid var(--gold);background:transparent;color:var(--gold);font-weight:800;font-size:.95rem}
@@ -261,10 +267,15 @@ nav.site-nav .nav-menu{display:none}
     tier.classList.toggle("open", on);
   }
   // the whole top of the card (name, who it's for, the button) opens it
-  tiers.forEach(tier => tier.querySelector(".tier-head").addEventListener("click", () => open(tier, tier.querySelector(".tier-more").hidden)));
+  // 11/29 (Tom): cards side by side open and close together so they stay the same size; phones (one column) open one at a time
+  const sideBySide = () => window.matchMedia("(min-width: 601px)").matches;
+  tiers.forEach(tier => tier.querySelector(".tier-head").addEventListener("click", () => {
+    const on = tier.querySelector(".tier-more").hidden;
+    (sideBySide() ? tiers : [tier]).forEach(t => open(t, on));
+  }));
   const params = new URLSearchParams(location.search);
   const picked = tiers.find(t => t.dataset.plan === params.get("plan"));
-  if (picked) { open(picked, true); requestAnimationFrame(() => picked.scrollIntoView({ behavior: "smooth", block: "start" })); }
+  if (picked) { (sideBySide() ? tiers : [picked]).forEach(t => open(t, true)); requestAnimationFrame(() => picked.scrollIntoView({ behavior: "smooth", block: "start" })); }
   if (params.get("type") === "Custom") document.getElementById("customNote").hidden = false;
 })();
 </script>
