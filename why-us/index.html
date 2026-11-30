@@ -86,6 +86,19 @@ main{max-width:1100px;margin:0 auto;padding:0 16px 40px}
 .vs-title{margin:0 0 12px;text-align:center;font-family:var(--display);font-weight:800;font-size:clamp(1.25rem,2.4vw,1.7rem)}
 .vs + .vs-title{margin-top:38px}
 .vs-tag{margin:14px 0 0;text-align:center;font-family:var(--display);font-style:italic;font-weight:800;font-size:clamp(1.1rem,2vw,1.4rem)}
+/* 11/30 (Tom): price check — 4 cards, even at every size (4 across, 2 x 2, or 1 column) */
+.price-check{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 10px}
+@media(max-width:1000px){.price-check{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.price-check{grid-template-columns:1fr}}
+.pc{border:1px solid #d6d6d6;border-radius:16px;background:#fff;box-shadow:0 6px 22px rgba(0,0,0,.08);padding:16px 14px;text-align:center;display:flex;flex-direction:column;gap:8px}
+.pc h3{margin:0;font-family:var(--display);font-weight:800;font-size:1.2rem}
+.pc .who{margin:0;font-size:.86rem;color:#444}
+.pc dl{margin:4px 0 0;display:grid;gap:6px}
+.pc dt{font-size:.74rem;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#555}
+.pc dd{margin:0;font-weight:800;font-size:1.02rem}
+.pc.us{background:#111;color:#fff;border-color:#d4af37;box-shadow:0 0 0 2px #d4af37,0 8px 26px rgba(0,0,0,.25)}
+.pc.us .who,.pc.us dt{color:#e8d48a}
+.pc-note{margin:6px 0 0;text-align:center;font-size:.82rem;color:#444}
 /* CLOSING */
 .close{text-align:center;margin:34px auto 0;max-width:760px}
 .close h2{margin:0;font-family:var(--display);font-weight:800;font-style:italic;font-size:clamp(1.4rem,2.6vw,1.9rem)}
@@ -150,6 +163,32 @@ nav.site-nav .site-burger-panel a:hover{background:#f4f4f5}
     <div class="vs-row"><div class="what">Before it goes live</div><div class="them">You get what the template gives you.</div><div class="us">You see it and approve it first.</div></div>
   </section>
   <p class="vs-tag">Big-company tools. Small-town service.</p>
+
+  <!-- 11/30 (Tom): what it really costs, side by side — prices checked November 2026 -->
+  <h2 class="vs-title" style="margin-top:38px">What it really costs</h2>
+  <section class="price-check" aria-label="Website prices compared">
+    <div class="pc"><h3>Do-it-yourself builders</h3><p class="who">Wix, GoDaddy, Squarespace</p>
+      <dl><dt>To build it</dt><dd>$0, you build it yourself</dd><dt>Monthly</dt><dd>About $21 to $29</dd><dt>Who does the work</dt><dd>You do</dd><dt>Business Pro Office</dt><dd>✗ No</dd></dl></div>
+    <div class="pc"><h3>National done-for-you</h3><p class="who">Out-of-state website companies</p>
+      <dl><dt>To build it</dt><dd>About $79 to $399</dd><dt>Monthly</dt><dd>About $25 to $117+, often with a contract</dd><dt>Who does the work</dt><dd>A team far from you</dd><dt>Business Pro Office</dt><dd>✗ No</dd></dl></div>
+    <div class="pc"><h3>Maine web designers</h3><p class="who">Local designers and agencies</p>
+      <dl><dt>To build it</dt><dd>About $500 to $3,500+</dd><dt>Monthly</dt><dd>Hosting and updates, up to $195 to $295</dd><dt>Who does the work</dt><dd>A local designer</dd><dt>Business Pro Office</dt><dd>✗ No</dd></dl></div>
+    <div class="pc us"><h3>Business Pro</h3><p class="who">Right here in Maine</p>
+      <dl><dt>To build it</dt><dd>$199 to $599</dd><dt>Monthly</dt><dd>$0 on ProGo, $59 to $149, first month free</dd><dt>Who does the work</dt><dd>We do, live within 48 hours of your OK</dd><dt>Business Pro Office</dt><dd>✓ Included on our booking and store plans</dd></dl></div>
+  </section>
+  <p class="pc-note">Prices from each company’s own website and published pricing guides, November 2026. Their prices can change.</p>
+
+  <!-- 11/30 (Tom): third side-by-side — Maine web designers -->
+  <h2 class="vs-title" style="margin-top:38px">Business Pro vs Maine web designers</h2>
+  <section class="vs" aria-label="Maine web designers compared with Business Pro">
+    <div class="vs-row vs-head"><div class="what"></div><div class="them">Maine web designers</div><div class="us">Business Pro</div></div>
+    <div class="vs-row"><div class="what">Price to build</div><div class="them">Often $500 to $3,500, and agencies start around $2,500.</div><div class="us">$199 to $599, depending on your plan.</div></div>
+    <div class="vs-row"><div class="what">How fast</div><div class="them">Weeks, sometimes months.</div><div class="us">Live within 48 hours after you approve it.</div></div>
+    <div class="vs-row"><div class="what">Running your business</div><div class="them">A website, and that’s it.</div><div class="us">Business Pro Office: booking, texts, point of sale and bookkeeping in one place.</div></div>
+    <div class="vs-row"><div class="what">Booking and payments</div><div class="them">Usually a separate app you pay for.</div><div class="us">Built in on Professional Plus and Business Pro.</div></div>
+    <div class="vs-row"><div class="what">Online store</div><div class="them">Often a separate, bigger project.</div><div class="us">Built in on Business Pro.</div></div>
+    <div class="vs-row"><div class="what">Before it goes live</div><div class="them">Depends on the designer.</div><div class="us">You see it and approve it first, every time.</div></div>
+  </section>
 
   <section class="close">
     <h2>You run your business. We handle the website.</h2>
