@@ -222,6 +222,10 @@ nav.site-nav .nav-brand img{display:block;width:64px;height:64px;border-radius:5
   .badges-flipped .price-badge.live-badge:hover,.badges-flipped .price-badge.live-badge:focus-visible{transform:perspective(700px) rotateY(0deg) rotate(8deg) scale(1.05)}
 }
 @media(min-width:1001px) and (prefers-reduced-motion:reduce){.price-badge.price-main,.price-badge.live-badge{transition:none}}
+/* 11/30 (Tom): plan cards fly in flipping from the left */
+.tier.fly-wait{opacity:0}
+.tier.fly-in{animation:tierFly .9s cubic-bezier(.2,.75,.25,1) both}
+@keyframes tierFly{0%{opacity:0;transform:perspective(1400px) translateX(-160px) rotateY(-120deg)}55%{opacity:1}100%{opacity:1;transform:perspective(1400px) translateX(0) rotateY(0)}}
 /* ProGo's price on its card */
 .tier-head .tier-price{margin:4px 0 0;font-family:var(--display);font-weight:800;font-size:1.15rem;color:#000}
 .tier-head .tier-price span{font-family:var(--ui);font-size:.78rem;font-weight:800}
@@ -340,6 +344,25 @@ nav.site-nav .site-burger-panel a:hover{background:#f4f4f5}
           <li>First month free</li>
         </ul>
       </a>
+    <script>
+    /* 11/30 (Tom): plan cards fly in from the left, flipping, then stop. Computer: all four on load, one after another. Phone: each one as you scroll to it. */
+    (function(){
+      var cards=[].slice.call(document.querySelectorAll(".tier"));
+      if(!cards.length||!("IntersectionObserver" in window)||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches))return;
+      cards.forEach(function(c){c.classList.add("fly-wait");});
+      var io=new IntersectionObserver(function(list){
+        var n=0;
+        list.forEach(function(e){
+          if(!e.isIntersecting)return;
+          var c=e.target;io.unobserve(c);
+          c.style.animationDelay=(n++*0.18)+"s";
+          c.classList.remove("fly-wait");c.classList.add("fly-in");
+          c.addEventListener("animationend",function(){c.classList.remove("fly-in");c.style.animationDelay="";},{once:true});
+        });
+      },{threshold:0.15});
+      cards.forEach(function(c){io.observe(c);});
+    })();
+    </script>
     <div class="lines">
     <div class="why">
       <p class="why-title">The Business Pro difference</p>
