@@ -394,7 +394,8 @@ nav.site-nav .site-burger-panel a:hover{background:#f4f4f5}
     e.preventDefault();
     errorBox.hidden = true;
     var body = { name: value("name"), business: value("business"), email: value("email"), phone: value("phone"),
-      url: value("url"), noWebsite: noSite.checked, website: value("website") };
+      url: value("url"), noWebsite: noSite.checked, website: value("website"),
+      vid: (function () { try { return localStorage.getItem("bp_vid") || ""; } catch (e) { return ""; } })() };
     if (!body.url && !body.noWebsite) return showError("Type in your website address, or check \"I don't have a website yet.\"");
     if (!body.name || !body.business) return showError("Please add your name and your business name.");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) return showError("Please add a good email address.");

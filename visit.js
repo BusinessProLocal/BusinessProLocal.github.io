@@ -15,9 +15,19 @@
       vid = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).replace(/[^A-Za-z0-9]/g, "").slice(0, 32);
       localStorage.setItem("bp_vid", vid);
     }
-    const body = JSON.stringify({ vid, page: location.pathname, ref: document.referrer || "", utm: params.get("utm_source") || "" });
+    // utm_campaign = which post sent them (e.g. ?utm_source=Facebook&utm_campaign=polly-post)
+    const body = JSON.stringify({ vid, page: location.pathname, ref: document.referrer || "", utm: params.get("utm_source") || "", campaign: params.get("utm_campaign") || "" });
     const url = "https://business-pro-local.onrender.com/visit";
-    if (navigator.sendBeacon) navigator.sendBeacon(url, new Blob([body], { type: "text/plain" }));
-    else fetch(url, { method: "POST", body, keepalive: true, mode: "cors", headers: { "Content-Type": "text/plain" } }).catch(() => {});
+    const send = text => {
+      if (navigator.sendBeacon) navigator.sendBeacon(url, new Blob([text], { type: "text/plain" }));
+      else fetch(url, { method: "POST", body: text, keepalive: true, mode: "cors", headers: { "Content-Type": "text/plain" } }).catch(() => {});
+    };
+    send(body);
+    // 11/29 (Tom): time on the site — when they leave or switch away, send how long the page was on screen
+    let shownSince = document.visibilityState === "visible" ? Date.now() : 0, onScreen = 0;
+    const tally = () => { if (shownSince) { onScreen += Date.now() - shownSince; shownSince = 0; } };
+    const report = () => { tally(); const secs = Math.round(onScreen / 1000); onScreen = 0; if (secs > 0) send(JSON.stringify({ vid, ping: true, secs })); };
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") report(); else shownSince = Date.now(); });
+    addEventListener("pagehide", report);
   } catch (e) { /* counting never gets in the way of the page */ }
 })();
