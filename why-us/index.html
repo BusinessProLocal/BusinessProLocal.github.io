@@ -86,6 +86,18 @@ main{max-width:1100px;margin:0 auto;padding:0 16px 40px}
 .vs-title{margin:0 0 12px;text-align:center;font-family:var(--display);font-weight:800;font-size:clamp(1.25rem,2.4vw,1.7rem)}
 .vs + .vs-title{margin-top:38px}
 .vs-tag{margin:14px 0 0;text-align:center;font-family:var(--display);font-style:italic;font-weight:800;font-size:clamp(1.1rem,2vw,1.4rem)}
+/* 11/30 (Tom): a graph people can read in a glance — cost to build, low to high, on one $0–$3,500 scale */
+.rc{margin:22px auto 8px;max-width:980px;border:1px solid #d6d6d6;border-radius:16px;background:#fff;box-shadow:0 6px 22px rgba(0,0,0,.08);padding:18px 18px 12px}
+.rc h3{margin:0 0 14px;text-align:center;font-family:var(--display);font-weight:800;font-size:1.2rem}
+.rc-row{display:grid;grid-template-columns:190px 1fr;gap:12px;align-items:center;margin:0 0 12px}
+.rc-name{font-weight:900;font-size:.92rem;text-align:right}
+.rc-track{position:relative;height:34px;background:#f3f3f3;border-radius:10px}
+.rc-bar{position:absolute;top:0;bottom:0;border-radius:10px;background:#9a9a9a;display:flex;align-items:center;justify-content:center;min-width:8px}
+.rc-bar.us{background:linear-gradient(90deg,#b8902a,#e9cd6b,#c9a23a);box-shadow:0 0 0 2px #111}
+.rc-val{position:absolute;top:50%;transform:translateY(-50%);font-weight:800;font-size:.86rem;white-space:nowrap}
+.rc-scale{display:grid;grid-template-columns:190px 1fr;gap:12px;font-size:.74rem;color:#555;font-weight:700}
+.rc-ticks{position:relative;height:16px}.rc-ticks span{position:absolute;top:0;transform:translateX(-50%)}.rc-ticks span:first-child{transform:none}
+@media(max-width:620px){.rc-row,.rc-scale{grid-template-columns:1fr}.rc-name{text-align:center}.rc-scale>span:first-child{display:none}}
 /* 11/30 (Tom): price check — 4 cards, even at every size (4 across, 2 x 2, or 1 column) */
 .price-check{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 10px}
 @media(max-width:1000px){.price-check{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -176,6 +188,14 @@ nav.site-nav .site-burger-panel a:hover{background:#f4f4f5}
     <div class="pc us"><h3>Business Pro</h3><p class="who">Right here in Maine</p>
       <dl><dt>To build it</dt><dd>$199 to $599</dd><dt>Monthly</dt><dd>$0 on ProGo, $59 to $149, first month free</dd><dt>Who does the work</dt><dd>We do, live within 48 hours of your OK</dd><dt>Business Pro Office</dt><dd>✓ Included on our booking and store plans</dd></dl></div>
   </section>
+  <div class="rc" role="img" aria-label="Cost to build a website: do-it-yourself builders $0 but you build it, national done-for-you companies about $79 to $399, Business Pro $199 to $599, Maine web designers about $500 to $3,500 or more">
+    <h3>Cost to build your website</h3>
+      <div class="rc-row"><div class="rc-name">Do-it-yourself builders</div><div class="rc-track"><div class="rc-bar" style="left:0.00%;width:1.20%"></div><span class="rc-val" style="left:calc(1.20% + 8px)">$0, but you build it</span></div></div>
+      <div class="rc-row"><div class="rc-name">National done-for-you</div><div class="rc-track"><div class="rc-bar" style="left:2.26%;width:9.14%"></div><span class="rc-val" style="left:calc(11.40% + 8px)">$79 to $399</span></div></div>
+      <div class="rc-row"><div class="rc-name">Business Pro</div><div class="rc-track"><div class="rc-bar us" style="left:5.69%;width:11.43%"></div><span class="rc-val" style="left:calc(17.11% + 8px)">$199 to $599</span></div></div>
+      <div class="rc-row"><div class="rc-name">Maine web designers</div><div class="rc-track"><div class="rc-bar" style="left:14.29%;width:85.71%"></div><span class="rc-val" style="left:calc(14.29% + 12px);color:#fff">$500 to $3,500+</span></div></div>
+      <div class="rc-scale"><span></span><div class="rc-ticks"><span style="left:0">$0</span><span style="left:28.57%">$1,000</span><span style="left:57.14%">$2,000</span><span style="left:85.71%">$3,000</span></div></div>
+  </div>
   <p class="pc-note">Prices from each company’s own website and published pricing guides, November 2026. Their prices can change.</p>
 
   <!-- 11/30 (Tom): third side-by-side — Maine web designers -->
