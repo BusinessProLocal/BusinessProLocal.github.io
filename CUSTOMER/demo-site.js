@@ -13,6 +13,7 @@
   let visitor, dashboardOpen = false, dashboardView = "dashboard", ownerMenuOpen = false, ownerMenuShown = false;
   let selectedOrderNumber = null, orderListOpen = false, timeListOpen = false, openBarberInBooking = () => {};
   let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  let calendarTouched = false; // 11/30: ‹ › tapped — stop jumping ahead to the first month with an open day
   // 11/23 (Tom): the calendar is one strip of days side by side (Sat, Sun, Mon, Tue…) you drag through;
   // ownerCalendarAnchor = the day it started on — DAY VIEW jumps back to it.
   let ownerCalendarDate = null, ownerCalendarAnchor = null, employeeFilter = "all";
@@ -612,6 +613,16 @@
   function renderCalendar() {
     const days = api.dates(), state = api.read(localStorage, config);
     const first = new Date(days[0] + "T00:00:00"), last = new Date(days.at(-1) + "T00:00:00");
+    // 11/30 (Tom / TEST ALL): on the last days of a month (Nov 30, a closed Monday) the calendar opened on a month with
+    // no open days left. Until the visitor taps ‹ › or picks a day, jump ahead to the first month with an open day.
+    if (!calendarTouched && !$("demo-date").value) {
+      const pick0 = !$("demo-service").value || !$("demo-staff").value;
+      const openDay = key => pick0 ? config.barbers.some(staff => staff.serviceIds.length && api.slots(config, state, staff.id, staff.serviceIds[0], key).length)
+        : api.slots(config, state, $("demo-staff").value, $("demo-service").value, key).length > 0;
+      const monthKey = m => `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, "0")}`;
+      const lastMonth = new Date(last.getFullYear(), last.getMonth(), 1);
+      while (calendarMonth < lastMonth && !days.some(k => k.startsWith(monthKey(calendarMonth)) && openDay(k))) calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1);
+    }
     $("calendar-month").textContent = calendarMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" });
     $("calendar-prev").disabled = calendarMonth <= new Date(first.getFullYear(), first.getMonth(), 1);
     $("calendar-next").disabled = calendarMonth >= new Date(last.getFullYear(), last.getMonth(), 1);
@@ -846,6 +857,7 @@
       openBarberInBooking(frame.closest("[data-barber-card]").dataset.barberCard);
     }));
     [["calendar-prev", -1], ["calendar-next", 1]].forEach(([id, delta]) => $(id).addEventListener("click", () => action(() => {
+      calendarTouched = true;
       calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + delta, 1);
       renderCalendar();
     })));
