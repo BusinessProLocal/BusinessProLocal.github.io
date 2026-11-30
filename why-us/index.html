@@ -131,30 +131,33 @@ main{max-width:1100px;margin:0 auto;padding:0 16px 40px}
 .pc.us .who,.pc.us dt{color:#e8d48a}
 .pc-note{margin:6px 0 0;text-align:center;font-size:.82rem;color:#444}
 /* 11/30 (Tom): comparison "book" — opens like a cover swinging open, closes back */
-.book{margin:30px auto 0;perspective:2000px}
-.book-cover{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:18px;width:100%;max-width:620px;min-height:400px;margin:0 auto;padding:26px 30px 22px 46px;border:0;border-radius:6px 16px 16px 6px;cursor:pointer;color:#fff;font:inherit;text-align:center;
+.book{position:relative;max-width:620px;margin:30px auto 0;perspective:2600px;transition:max-width .7s ease}
+.book.open{max-width:1080px}
+.book-cover{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:18px;width:100%;min-height:420px;margin:0;padding:26px 30px 22px 46px;border:0;border-radius:6px 16px 16px 6px;cursor:pointer;color:#fff;font:inherit;text-align:center;
   background:linear-gradient(90deg,#000 0,#000 18px,#2a2a2a 18px,#111 24px,#111 100%);
   box-shadow:0 0 0 2px #d4af37,inset 0 0 0 8px #111,inset 0 0 0 10px #d4af37,6px 6px 0 #e9e3d0,9px 9px 0 #cfc7ae,0 18px 40px rgba(0,0,0,.35);
-  transform-origin:left center;transition:transform .8s cubic-bezier(.4,.1,.2,1),opacity .8s ease}
+  transform-origin:left center;transform:rotateY(0deg);backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform 1.05s cubic-bezier(.45,.05,.25,1)}
 .book-cover:hover,.book-cover:focus-visible{outline:none;box-shadow:0 0 0 3px #e9cd6b,inset 0 0 0 8px #111,inset 0 0 0 10px #e9cd6b,6px 6px 0 #e9e3d0,9px 9px 0 #cfc7ae,0 22px 46px rgba(0,0,0,.4)}
+.book.lift .book-cover{position:absolute;top:0;left:0}
+.book.opening .book-cover{transform:rotateY(-180deg)}
+/* the inside of the book: cream pages, a spine shadow down the left, page edges on the right */
+.book-pages{position:relative;z-index:1;background:#fbf7ec;border-radius:6px 16px 16px 6px;overflow:hidden;
+  box-shadow:inset 22px 0 26px -18px rgba(0,0,0,.4),0 0 0 2px #d4af37,6px 6px 0 #e9e3d0,9px 9px 0 #cfc7ae,0 18px 40px rgba(0,0,0,.22);
+  padding:22px clamp(12px,3vw,36px) 26px clamp(20px,4vw,48px);transition:max-height .9s ease}
+.book-pages::before{content:"";position:absolute;top:0;bottom:0;left:0;width:14px;background:linear-gradient(90deg,#111,#2a2a2a);pointer-events:none}
+.book-pages .vs-title:first-of-type{margin-top:4px}
+.bk-bar{text-align:center;margin:4px 0 18px}
+.book-pages > .bk-bar:last-child{margin:26px 0 0}
 .bk-btn{display:inline-block;padding:12px 24px;border-radius:999px;background:linear-gradient(90deg,#b8902a,#e9cd6b,#c9a23a);color:#111;font-weight:900;letter-spacing:.03em;font-size:1rem;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 .bk-mid{display:flex;flex-direction:column;align-items:center;gap:10px;flex:1;justify-content:center}
 .bk-kicker{font-size:.8rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#e8d48a}
 .bk-title{font-family:var(--display);font-weight:800;font-style:italic;font-size:clamp(2rem,5vw,2.9rem);line-height:1.1;color:#e9cd6b}
 .bk-sub{max-width:380px;font-size:1rem;font-weight:600;color:#f2f2f2}
 .bk-foot{font-size:.78rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#bfa456}
-.book.opening .book-cover{transform:rotateY(-160deg);opacity:0}
-.book.closing .book-cover{transform:rotateY(0);opacity:1}
-.book-pages{transform-origin:left center;animation:bkIn .7s cubic-bezier(.3,.1,.2,1) both}
-.book.shutting .book-pages{animation:bkOut .45s ease both}
-@keyframes bkIn{from{opacity:0;transform:perspective(2000px) rotateY(25deg)}to{opacity:1;transform:none}}
-@keyframes bkOut{from{opacity:1;transform:none}to{opacity:0;transform:perspective(2000px) rotateY(25deg)}}
-.bk-bar{text-align:center;margin:6px 0 18px}
-.book-pages > .bk-bar:last-child{margin:26px 0 0}
 .bk-close{padding:10px 22px;border-radius:999px;border:2px solid #d4af37;background:#111;color:#e9cd6b;font:inherit;font-weight:900;letter-spacing:.03em;cursor:pointer}
 .bk-close:hover,.bk-close:focus-visible{background:#000;outline:none;box-shadow:0 0 0 3px rgba(212,175,55,.45)}
-@media(max-width:520px){.book-cover{min-height:340px;padding:22px 18px 18px 34px}.bk-btn{font-size:.92rem;padding:11px 18px}}
-@media(prefers-reduced-motion:reduce){.book-cover,.book-pages{transition:none;animation:none}}
+@media(max-width:520px){.book-cover{min-height:360px;padding:22px 18px 18px 34px}.bk-btn{font-size:.92rem;padding:11px 18px}.book-pages{padding:18px 8px 22px 20px}.book-pages::before{width:10px}}
+@media(prefers-reduced-motion:reduce){.book,.book-cover,.book-pages{transition:none}}
 /* CLOSING */
 .close{text-align:center;margin:34px auto 0;max-width:760px}
 .close h2{margin:0;font-family:var(--display);font-weight:800;font-style:italic;font-size:clamp(1.4rem,2.6vw,1.9rem)}
@@ -192,6 +195,19 @@ nav.site-nav .site-burger-panel a:hover{background:#f4f4f5}
 </header>
 
 <main>
+  <!-- 11/30 (Tom): the whole Why Us comparison lives inside one book — closed until they tap it, then it swings open and the pages are inside -->
+  <div class="book" id="book">
+    <button type="button" class="book-cover" id="book-open" aria-expanded="false" aria-controls="book-pages">
+      <span class="bk-btn">Open the results: Why pick us?</span>
+      <span class="bk-mid">
+        <span class="bk-kicker">Business Pro vs 7 other website companies</span>
+        <span class="bk-title">How we stack up</span>
+        <span class="bk-sub">AI builders, the big national companies and Maine web designers. Real prices, a graph and what you get with each one.</span>
+      </span>
+      <span class="bk-foot">Tap to open</span>
+    </button>
+    <div class="book-pages" id="book-pages" hidden>
+      <div class="bk-bar"><button type="button" class="bk-close" data-book-close>Close the book</button></div>
   <h2 class="vs-title">Business Pro vs the do-it-yourself AI builders</h2>
   <section class="vs" aria-label="Do-it-yourself AI builders compared with Business Pro">
     <div class="vs-row vs-head"><div class="what"></div><div class="them">Do-it-yourself AI builders</div><div class="us">Business Pro</div></div>
@@ -220,19 +236,6 @@ nav.site-nav .site-burger-panel a:hover{background:#f4f4f5}
   </section>
   <p class="vs-tag">Big-company tools. Small-town service.</p>
 
-  <!-- 11/30 (Tom): the price comparison sits inside a "book" — closed until they open it -->
-  <div class="book" id="book">
-    <button type="button" class="book-cover" id="book-open" aria-expanded="false" aria-controls="book-pages">
-      <span class="bk-btn">Open the results: Why pick us?</span>
-      <span class="bk-mid">
-        <span class="bk-kicker">Business Pro vs 7 other website companies</span>
-        <span class="bk-title">How we stack up</span>
-        <span class="bk-sub">Real prices, a graph and what you get with each one, side by side.</span>
-      </span>
-      <span class="bk-foot">Tap to open</span>
-    </button>
-    <div class="book-pages" id="book-pages" hidden>
-      <div class="bk-bar"><button type="button" class="bk-close" data-book-close>Close the book</button></div>
   <!-- 11/30 (Tom): what it really costs, side by side — prices checked November 2026 -->
   <h2 class="vs-title" style="margin-top:38px">What it really costs</h2>
   <section class="price-check" aria-label="Website prices compared">
@@ -311,28 +314,35 @@ nav.site-nav .site-burger-panel a:hover{background:#f4f4f5}
   <p class="foot">Proudly serving all of Maine. Have a question? <a href="sms:+12075604262">Message us</a> anytime.</p>
 </main>
 <script>
-/* 11/30 (Tom): open / close the comparison book */
+/* 11/30 (Tom): the Why Us book. Tap anywhere on the black cover: it swings open on its spine and the pages are inside. "Close the book" folds it back shut. */
 (function(){
   var book=document.getElementById("book"),cover=document.getElementById("book-open"),pages=document.getElementById("book-pages");
   if(!book||!cover||!pages)return;
-  var slow=!window.matchMedia||!matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var still=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches,busy=false,coverH=420;
+  function wait(ms,fn){setTimeout(fn,still?0:ms);}
   cover.addEventListener("click",function(){
-    cover.setAttribute("aria-expanded","true");
-    book.classList.add("opening");
-    setTimeout(function(){cover.hidden=true;book.classList.remove("opening");pages.hidden=false;},slow?750:0);
+    if(busy)return;busy=true;
+    var h=coverH=cover.offsetHeight;
+    pages.hidden=false;pages.style.maxHeight=h+"px";pages.style.minHeight=h+"px";
+    book.classList.add("lift");void cover.offsetWidth;
+    book.classList.add("opening");cover.setAttribute("aria-expanded","true");
+    wait(1050,function(){
+      cover.hidden=true;book.classList.add("open");pages.style.minHeight="";
+      pages.style.maxHeight=pages.scrollHeight+"px";
+      wait(900,function(){pages.style.maxHeight="none";busy=false;var f=pages.querySelector("[data-book-close]");if(f)f.focus({preventScroll:true});});
+    });
   });
   Array.prototype.forEach.call(document.querySelectorAll("[data-book-close]"),function(btn){
     btn.addEventListener("click",function(){
-      book.classList.add("shutting");
-      setTimeout(function(){
-        pages.hidden=true;book.classList.remove("shutting");
-        cover.hidden=false;cover.setAttribute("aria-expanded","false");
-        book.classList.add("opening");void cover.offsetWidth;
-        book.classList.add("closing");
-        setTimeout(function(){book.classList.remove("opening","closing");},slow?850:0);
-        book.scrollIntoView({behavior:slow?"smooth":"auto",block:"center"});
-        cover.focus({preventScroll:true});
-      },slow?450:0);
+      if(busy)return;busy=true;
+      book.scrollIntoView({behavior:still?"auto":"smooth",block:"start"});
+      pages.style.maxHeight=pages.scrollHeight+"px";void pages.offsetHeight;
+      pages.style.maxHeight=coverH+"px";book.classList.remove("open");
+      wait(900,function(){
+        cover.hidden=false;void cover.offsetWidth;
+        book.classList.remove("opening");cover.setAttribute("aria-expanded","false");
+        wait(1050,function(){pages.hidden=true;pages.style.maxHeight="";book.classList.remove("lift");busy=false;cover.focus({preventScroll:true});});
+      });
     });
   });
 })();
