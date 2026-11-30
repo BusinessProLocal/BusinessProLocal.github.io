@@ -100,7 +100,7 @@ main{max-width:1100px;margin:0 auto;padding:0 16px 40px}
 @media(max-width:620px){.rc-row,.rc-scale{grid-template-columns:1fr}.rc-name{text-align:center}.rc-scale>span:first-child{display:none}}
 /* 11/30 (Tom): what each company gives you — ✓ included, ✗ no, ~ depends / not listed */
 .fx{margin:26px auto 8px;max-width:1000px;border:1px solid #d6d6d6;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 6px 22px rgba(0,0,0,.08)}
-.fx-row{display:grid;grid-template-columns:minmax(120px,1.6fr) repeat(6,minmax(0,1fr));border-top:1px solid #e6e6e6;align-items:stretch}
+.fx-row{display:grid;grid-template-columns:minmax(130px,1.7fr) repeat(8,minmax(0,1fr));border-top:1px solid #e6e6e6;align-items:stretch}
 .fx-row>div{display:flex;align-items:center;justify-content:center}
 .fx-row>.f{justify-content:flex-start}
 .fx .sh{display:none}
@@ -116,9 +116,9 @@ main{max-width:1100px;margin:0 auto;padding:0 16px 40px}
 .fx-score>div{font-weight:900;background:#f4f4f4}
 .fx-score .b{background:#111;color:#e9cd6b;font-size:1.05rem}
 .fx-key{margin:8px 0 0;text-align:center;font-size:.82rem;color:#444}
-@media(max-width:700px){.fx .lg{display:none}.fx .sh{display:inline}.fx-row{grid-template-columns:minmax(92px,1.3fr) repeat(6,minmax(0,1fr))}.fx-row>div{padding:8px 2px;font-size:.78rem}.fx-row .f{padding-left:8px;font-size:.76rem}.fx-head>div{font-size:.62rem}}
+@media(max-width:820px){.fx .lg{display:none}.fx .sh{display:inline}.fx-row{grid-template-columns:minmax(88px,1.4fr) repeat(8,minmax(0,1fr))}.fx-row>div{padding:8px 1px;font-size:.8rem}.fx-row .f{padding-left:8px;font-size:.74rem}.fx-head>div{padding:10px 0;align-items:flex-end}.fx-head .nm{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font-size:.72rem}}
 /* 11/30 (Tom): price check — 4 cards, even at every size (4 across, 2 x 2, or 1 column) */
-.price-check{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 10px}
+.price-check{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 18px}
 @media(max-width:1000px){.price-check{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.price-check{grid-template-columns:1fr}}
 .pc{border:1px solid #d6d6d6;border-radius:16px;background:#fff;box-shadow:0 6px 22px rgba(0,0,0,.08);padding:16px 14px;text-align:center;display:flex;flex-direction:column;gap:8px}
@@ -130,6 +130,31 @@ main{max-width:1100px;margin:0 auto;padding:0 16px 40px}
 .pc.us{background:#111;color:#fff;border-color:#d4af37;box-shadow:0 0 0 2px #d4af37,0 8px 26px rgba(0,0,0,.25)}
 .pc.us .who,.pc.us dt{color:#e8d48a}
 .pc-note{margin:6px 0 0;text-align:center;font-size:.82rem;color:#444}
+/* 11/30 (Tom): comparison "book" — opens like a cover swinging open, closes back */
+.book{margin:30px auto 0;perspective:2000px}
+.book-cover{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:18px;width:100%;max-width:620px;min-height:400px;margin:0 auto;padding:26px 30px 22px 46px;border:0;border-radius:6px 16px 16px 6px;cursor:pointer;color:#fff;font:inherit;text-align:center;
+  background:linear-gradient(90deg,#000 0,#000 18px,#2a2a2a 18px,#111 24px,#111 100%);
+  box-shadow:0 0 0 2px #d4af37,inset 0 0 0 8px #111,inset 0 0 0 10px #d4af37,6px 6px 0 #e9e3d0,9px 9px 0 #cfc7ae,0 18px 40px rgba(0,0,0,.35);
+  transform-origin:left center;transition:transform .8s cubic-bezier(.4,.1,.2,1),opacity .8s ease}
+.book-cover:hover,.book-cover:focus-visible{outline:none;box-shadow:0 0 0 3px #e9cd6b,inset 0 0 0 8px #111,inset 0 0 0 10px #e9cd6b,6px 6px 0 #e9e3d0,9px 9px 0 #cfc7ae,0 22px 46px rgba(0,0,0,.4)}
+.bk-btn{display:inline-block;padding:12px 24px;border-radius:999px;background:linear-gradient(90deg,#b8902a,#e9cd6b,#c9a23a);color:#111;font-weight:900;letter-spacing:.03em;font-size:1rem;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.bk-mid{display:flex;flex-direction:column;align-items:center;gap:10px;flex:1;justify-content:center}
+.bk-kicker{font-size:.8rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#e8d48a}
+.bk-title{font-family:var(--display);font-weight:800;font-style:italic;font-size:clamp(2rem,5vw,2.9rem);line-height:1.1;color:#e9cd6b}
+.bk-sub{max-width:380px;font-size:1rem;font-weight:600;color:#f2f2f2}
+.bk-foot{font-size:.78rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#bfa456}
+.book.opening .book-cover{transform:rotateY(-160deg);opacity:0}
+.book.closing .book-cover{transform:rotateY(0);opacity:1}
+.book-pages{transform-origin:left center;animation:bkIn .7s cubic-bezier(.3,.1,.2,1) both}
+.book.shutting .book-pages{animation:bkOut .45s ease both}
+@keyframes bkIn{from{opacity:0;transform:perspective(2000px) rotateY(25deg)}to{opacity:1;transform:none}}
+@keyframes bkOut{from{opacity:1;transform:none}to{opacity:0;transform:perspective(2000px) rotateY(25deg)}}
+.bk-bar{text-align:center;margin:6px 0 18px}
+.book-pages > .bk-bar:last-child{margin:26px 0 0}
+.bk-close{padding:10px 22px;border-radius:999px;border:2px solid #d4af37;background:#111;color:#e9cd6b;font:inherit;font-weight:900;letter-spacing:.03em;cursor:pointer}
+.bk-close:hover,.bk-close:focus-visible{background:#000;outline:none;box-shadow:0 0 0 3px rgba(212,175,55,.45)}
+@media(max-width:520px){.book-cover{min-height:340px;padding:22px 18px 18px 34px}.bk-btn{font-size:.92rem;padding:11px 18px}}
+@media(prefers-reduced-motion:reduce){.book-cover,.book-pages{transition:none;animation:none}}
 /* CLOSING */
 .close{text-align:center;margin:34px auto 0;max-width:760px}
 .close h2{margin:0;font-family:var(--display);font-weight:800;font-style:italic;font-size:clamp(1.4rem,2.6vw,1.9rem)}
@@ -195,13 +220,34 @@ nav.site-nav .site-burger-panel a:hover{background:#f4f4f5}
   </section>
   <p class="vs-tag">Big-company tools. Small-town service.</p>
 
+  <!-- 11/30 (Tom): the price comparison sits inside a "book" — closed until they open it -->
+  <div class="book" id="book">
+    <button type="button" class="book-cover" id="book-open" aria-expanded="false" aria-controls="book-pages">
+      <span class="bk-btn">Open the results: Why pick us?</span>
+      <span class="bk-mid">
+        <span class="bk-kicker">Business Pro vs 7 other website companies</span>
+        <span class="bk-title">How we stack up</span>
+        <span class="bk-sub">Real prices, a graph and what you get with each one, side by side.</span>
+      </span>
+      <span class="bk-foot">Tap to open</span>
+    </button>
+    <div class="book-pages" id="book-pages" hidden>
+      <div class="bk-bar"><button type="button" class="bk-close" data-book-close>Close the book</button></div>
   <!-- 11/30 (Tom): what it really costs, side by side — prices checked November 2026 -->
   <h2 class="vs-title" style="margin-top:38px">What it really costs</h2>
   <section class="price-check" aria-label="Website prices compared">
-    <div class="pc"><h3>Do-it-yourself builders</h3><p class="who">Wix, GoDaddy, Squarespace</p>
-      <dl><dt>To build it</dt><dd>$0, you build it yourself</dd><dt>Monthly</dt><dd>About $21 to $29</dd><dt>Who does the work</dt><dd>You do</dd><dt>Business Pro Office</dt><dd>✗ No</dd></dl></div>
-    <div class="pc"><h3>National done-for-you</h3><p class="who">UENI, Hibu, Thryv</p>
-      <dl><dt>To build it</dt><dd>About $79 to $399</dd><dt>Monthly</dt><dd>About $25 to $117+, often with a contract</dd><dt>Who does the work</dt><dd>A team far from you</dd><dt>Business Pro Office</dt><dd>✗ No</dd></dl></div>
+    <div class="pc"><h3>Wix</h3><p class="who">Do it yourself</p>
+      <dl><dt>To build it</dt><dd>$0, you build it yourself</dd><dt>Monthly</dt><dd>About $17 to $159</dd><dt>Who does the work</dt><dd>You do</dd><dt>Business Pro Office</dt><dd>✗ No</dd></dl></div>
+    <div class="pc"><h3>GoDaddy</h3><p class="who">Do it yourself</p>
+      <dl><dt>To build it</dt><dd>$0, you build it yourself</dd><dt>Monthly</dt><dd>About $10 to $21 the first year, then $17 to $35</dd><dt>Who does the work</dt><dd>You do</dd><dt>Business Pro Office</dt><dd>✗ No</dd></dl></div>
+    <div class="pc"><h3>Squarespace</h3><p class="who">Do it yourself</p>
+      <dl><dt>To build it</dt><dd>$0, you build it yourself</dd><dt>Monthly</dt><dd>About $19 to $99</dd><dt>Who does the work</dt><dd>You do</dd><dt>Business Pro Office</dt><dd>✗ No</dd></dl></div>
+    <div class="pc"><h3>UENI</h3><p class="who">National, done for you</p>
+      <dl><dt>To build it</dt><dd>$79 setup</dd><dt>Monthly</dt><dd>About $25 to $125</dd><dt>Who does the work</dt><dd>A team far from you</dd><dt>Business Pro Office</dt><dd>✗ No</dd></dl></div>
+    <div class="pc"><h3>Hibu</h3><p class="who">National, done for you</p>
+      <dl><dt>To build it</dt><dd>About $99 to $399</dd><dt>Monthly</dt><dd>About $99 and up, with a 6 to 12 month contract</dd><dt>Who does the work</dt><dd>A team far from you</dd><dt>Business Pro Office</dt><dd>✗ No</dd></dl></div>
+    <div class="pc"><h3>Thryv</h3><p class="who">National, done for you</p>
+      <dl><dt>To build it</dt><dd>$0 to $149</dd><dt>Monthly</dt><dd>About $117 and up, with a contract</dd><dt>Who does the work</dt><dd>A team far from you</dd><dt>Business Pro Office</dt><dd>✗ No</dd></dl></div>
     <div class="pc"><h3>Maine web designers</h3><p class="who">Local designers and agencies</p>
       <dl><dt>To build it</dt><dd>About $500 to $3,500+</dd><dt>Monthly</dt><dd>Hosting and updates, up to $195 to $295</dd><dt>Who does the work</dt><dd>A local designer</dd><dt>Business Pro Office</dt><dd>✗ No</dd></dl></div>
     <div class="pc us"><h3>Business Pro</h3><p class="who">Right here in Maine</p>
@@ -226,16 +272,16 @@ nav.site-nav .site-burger-panel a:hover{background:#f4f4f5}
 
   <h2 class="vs-title" style="margin-top:38px">What you get with each one</h2>
   <section class="fx" aria-label="What each website company includes">
-    <div class="fx-row fx-head"><div class="f"></div><div><span class="lg">Wix, GoDaddy, Squarespace</span><span class="sh">Wix etc.</span></div><div>UENI</div><div>Hibu</div><div>Thryv</div><div><span class="lg">Maine designers</span><span class="sh">Maine design</span></div><div class="b"><span class="lg">Business Pro</span><span class="sh">Biz Pro</span></div></div>
-    <div class="fx-row"><div class="f">Built for you</div><div class="n" aria-label="no">✗</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="b" aria-label="yes">✓</div></div>
-    <div class="fx-row"><div class="f">A real person here in Maine</div><div class="n" aria-label="no">✗</div><div class="n" aria-label="no">✗</div><div class="n" aria-label="no">✗</div><div class="n" aria-label="no">✗</div><div class="y" aria-label="yes">✓</div><div class="b" aria-label="yes">✓</div></div>
-    <div class="fx-row"><div class="f"><span class="lg">Google Business Profile set up for you</span><span class="sh">Google profile set up for you</span></div><div class="n" aria-label="no">✗</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="m" aria-label="depends or not listed">~</div><div class="b" aria-label="yes">✓</div></div>
-    <div class="fx-row"><div class="f">Online booking</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="m" aria-label="depends or not listed">~</div><div class="b" aria-label="yes">✓</div></div>
-    <div class="fx-row"><div class="f">Take payments online</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="m" aria-label="depends or not listed">~</div><div class="b" aria-label="yes">✓</div></div>
-    <div class="fx-row"><div class="f">Online store</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="m" aria-label="depends or not listed">~</div><div class="m" aria-label="depends or not listed">~</div><div class="m" aria-label="depends or not listed">~</div><div class="b" aria-label="yes">✓</div></div>
-    <div class="fx-row"><div class="f"><span class="lg">Software to run your business (point of sale, bookkeeping, staff)</span><span class="sh">Software to run your business</span></div><div class="m" aria-label="depends or not listed">~</div><div class="m" aria-label="depends or not listed">~</div><div class="n" aria-label="no">✗</div><div class="y" aria-label="yes">✓</div><div class="n" aria-label="no">✗</div><div class="b" aria-label="yes">✓</div></div>
-    <div class="fx-row"><div class="f">No long contract</div><div class="y" aria-label="yes">✓</div><div class="m" aria-label="depends or not listed">~</div><div class="n" aria-label="no">✗</div><div class="n" aria-label="no">✗</div><div class="m" aria-label="depends or not listed">~</div><div class="b" aria-label="yes">✓</div></div>
-    <div class="fx-row fx-score"><div class="f">Out of 8</div><div>4</div><div>5</div><div>4</div><div>5</div><div>2</div><div class="b">8</div></div>
+    <div class="fx-row fx-head"><div class="f"></div><div><span class="nm">Wix</span></div><div><span class="nm">GoDaddy</span></div><div><span class="nm">Squarespace</span></div><div><span class="nm">UENI</span></div><div><span class="nm">Hibu</span></div><div><span class="nm">Thryv</span></div><div><span class="nm">Maine designers</span></div><div class="b"><span class="nm">Business Pro</span></div></div>
+    <div class="fx-row"><div class="f">Built for you</div><div class="n" aria-label="no">✗</div><div class="n" aria-label="no">✗</div><div class="n" aria-label="no">✗</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="b" aria-label="yes">✓</div></div>
+    <div class="fx-row"><div class="f">A real person here in Maine</div><div class="n" aria-label="no">✗</div><div class="n" aria-label="no">✗</div><div class="n" aria-label="no">✗</div><div class="n" aria-label="no">✗</div><div class="n" aria-label="no">✗</div><div class="n" aria-label="no">✗</div><div class="y" aria-label="yes">✓</div><div class="b" aria-label="yes">✓</div></div>
+    <div class="fx-row"><div class="f"><span class="lg">Google Business Profile set up for you</span><span class="sh">Google profile set up for you</span></div><div class="n" aria-label="no">✗</div><div class="n" aria-label="no">✗</div><div class="n" aria-label="no">✗</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="m" aria-label="depends or not listed">~</div><div class="b" aria-label="yes">✓</div></div>
+    <div class="fx-row"><div class="f">Online booking</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="m" aria-label="depends or not listed">~</div><div class="b" aria-label="yes">✓</div></div>
+    <div class="fx-row"><div class="f">Take payments online</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="m" aria-label="depends or not listed">~</div><div class="b" aria-label="yes">✓</div></div>
+    <div class="fx-row"><div class="f">Online store</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="m" aria-label="depends or not listed">~</div><div class="m" aria-label="depends or not listed">~</div><div class="m" aria-label="depends or not listed">~</div><div class="b" aria-label="yes">✓</div></div>
+    <div class="fx-row"><div class="f"><span class="lg">Software to run your business (point of sale, bookkeeping, staff)</span><span class="sh">Software to run your business</span></div><div class="m" aria-label="depends or not listed">~</div><div class="m" aria-label="depends or not listed">~</div><div class="m" aria-label="depends or not listed">~</div><div class="m" aria-label="depends or not listed">~</div><div class="n" aria-label="no">✗</div><div class="y" aria-label="yes">✓</div><div class="n" aria-label="no">✗</div><div class="b" aria-label="yes">✓</div></div>
+    <div class="fx-row"><div class="f">No long contract</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="y" aria-label="yes">✓</div><div class="m" aria-label="depends or not listed">~</div><div class="n" aria-label="no">✗</div><div class="n" aria-label="no">✗</div><div class="m" aria-label="depends or not listed">~</div><div class="b" aria-label="yes">✓</div></div>
+    <div class="fx-row fx-score"><div class="f">Out of 8</div><div>4</div><div>4</div><div>4</div><div>5</div><div>4</div><div>5</div><div>2</div><div class="b">8</div></div>
   </section>
   <p class="fx-key">✓ included &nbsp;·&nbsp; ✗ no &nbsp;·&nbsp; ~ depends on the company or plan, or not listed. Business Pro booking and payments come on Professional Plus and Business Pro, the online store on Business Pro, and Business Pro Office on our booking and store plans. From each company’s own website and published reviews, November 2026.</p>
 
@@ -251,6 +297,10 @@ nav.site-nav .site-burger-panel a:hover{background:#f4f4f5}
     <div class="vs-row"><div class="what">Before it goes live</div><div class="them">Depends on the designer.</div><div class="us">You see it and approve it first, every time.</div></div>
   </section>
 
+      <div class="bk-bar"><button type="button" class="bk-close" data-book-close>Close the book</button></div>
+    </div>
+  </div>
+
   <section class="close">
     <h2>You run your business. We handle the website.</h2>
     <p>Business Pro is a Maine company. We build it, test it and set it up on Google for you, and you talk to a real person every step of the way.</p>
@@ -260,6 +310,34 @@ nav.site-nav .site-burger-panel a:hover{background:#f4f4f5}
 
   <p class="foot">Proudly serving all of Maine. Have a question? <a href="sms:+12075604262">Message us</a> anytime.</p>
 </main>
+<script>
+/* 11/30 (Tom): open / close the comparison book */
+(function(){
+  var book=document.getElementById("book"),cover=document.getElementById("book-open"),pages=document.getElementById("book-pages");
+  if(!book||!cover||!pages)return;
+  var slow=!window.matchMedia||!matchMedia("(prefers-reduced-motion: reduce)").matches;
+  cover.addEventListener("click",function(){
+    cover.setAttribute("aria-expanded","true");
+    book.classList.add("opening");
+    setTimeout(function(){cover.hidden=true;book.classList.remove("opening");pages.hidden=false;},slow?750:0);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-book-close]"),function(btn){
+    btn.addEventListener("click",function(){
+      book.classList.add("shutting");
+      setTimeout(function(){
+        pages.hidden=true;book.classList.remove("shutting");
+        cover.hidden=false;cover.setAttribute("aria-expanded","false");
+        book.classList.add("opening");void cover.offsetWidth;
+        book.classList.add("closing");
+        setTimeout(function(){book.classList.remove("opening","closing");},slow?850:0);
+        book.scrollIntoView({behavior:slow?"smooth":"auto",block:"center"});
+        cover.focus({preventScroll:true});
+      },slow?450:0);
+    });
+  });
+})();
+</script>
+
 <script src="../site-menu.js?v=2"></script>
 <script src="../visit.js?v=2" defer></script>
 </body>
