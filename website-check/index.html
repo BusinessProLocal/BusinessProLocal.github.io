@@ -378,7 +378,7 @@ nav.site-nav .site-burger-panel a:hover{background:#f4f4f5}
     ask.style.display = "none";
     result.innerHTML = '<p class="message">Loading your website report…</p>';
     result.style.display = "block";
-    fetch(SERVER + "/shared", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: sharedToken }) })
+    fetch(SERVER + "/shared", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: sharedToken, vid: (function () { try { return localStorage.getItem("bp_vid") || ""; } catch (e) { return ""; } })(), me: (function () { try { return localStorage.getItem("bp_me") === "1"; } catch (e) { return false; } })() }) })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (x) {
         if (!x.ok || !x.d.ok) throw new Error(x.d && x.d.error ? x.d.error : "We couldn't open this report.");
