@@ -208,6 +208,20 @@ nav.site-nav .nav-brand img{display:block;width:64px;height:64px;border-radius:5
 .price-badge.live-badge strong{font-size:clamp(1.2rem,1.8vw,1.75rem)}
 @media(max-width:1200px){.price-badge.live-badge{top:calc(clamp(14px,2vw,28px) + clamp(104px,9vw,136px) + 4px);right:calc(clamp(14px,2.4vw,40px) + 14px);width:76px}.price-badge.live-badge strong{font-size:.95rem}.price-badge.live-badge small{font-size:.55rem;letter-spacing:.02em}}
 @media(max-width:1000px){.price-badge.live-badge{top:10px;right:126px}.price-badge.live-badge strong{font-size:1.15rem}}
+/* 11/30 (Tom): computers — no room under the $199 sticker (it landed on the Business Pro card), so the $199 sticker flips like a coin to its gold "Live in 48 hrs" side and back. Phones keep the two side by side. */
+@media(min-width:1001px){
+  .price-badge.price-main,.price-badge.live-badge{backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .7s ease}
+  .price-badge.price-main{transform:perspective(700px) rotateY(0deg) rotate(8deg)}
+  .price-badge.price-main:hover,.price-badge.price-main:focus-visible{transform:perspective(700px) rotateY(0deg) rotate(8deg) scale(1.05)}
+  .price-badge.live-badge{top:clamp(14px,2vw,28px);right:clamp(14px,2.4vw,40px);width:clamp(104px,9vw,136px);transform:perspective(700px) rotateY(180deg) rotate(8deg);pointer-events:none}
+  .price-badge.live-badge strong{font-size:clamp(1.35rem,2vw,1.95rem)}
+  .price-badge.live-badge small{font-size:clamp(.62rem,.75vw,.76rem);letter-spacing:.04em}
+  .price-badge.live-badge small:last-child{max-width:74%;line-height:1.15}
+  .badges-flipped .price-badge.price-main{transform:perspective(700px) rotateY(-180deg) rotate(8deg);pointer-events:none}
+  .badges-flipped .price-badge.live-badge{transform:perspective(700px) rotateY(0deg) rotate(8deg);pointer-events:auto}
+  .badges-flipped .price-badge.live-badge:hover,.badges-flipped .price-badge.live-badge:focus-visible{transform:perspective(700px) rotateY(0deg) rotate(8deg) scale(1.05)}
+}
+@media(min-width:1001px) and (prefers-reduced-motion:reduce){.price-badge.price-main,.price-badge.live-badge{transition:none}}
 /* ProGo's price on its card */
 .tier-head .tier-price{margin:4px 0 0;font-family:var(--display);font-weight:800;font-size:1.15rem;color:#000}
 .tier-head .tier-price span{font-family:var(--ui);font-size:.78rem;font-weight:800}
@@ -255,7 +269,7 @@ nav.site-nav .site-burger-panel a:hover{background:#f4f4f5}
 </nav>
 
 <main class="stage">
-  <a class="price-badge" href="get-started/" aria-label="Websites starting at $199. Get started"><small>Starting at</small><strong>$199</strong><small>one-time</small></a>
+  <a class="price-badge price-main" href="get-started/" aria-label="Websites starting at $199. Get started"><small>Starting at</small><strong>$199</strong><small>one-time</small></a>
   <a class="price-badge live-badge" href="faq/" aria-label="Live within 48 hours after you approve your preview"><small>Live in</small><strong>48 hrs</strong><small>after you approve</small></a>
   <a class="price-badge check-badge" href="website-check/" aria-label="Free Website Check"><small>Free</small><strong>Website<br>Check</strong><small>Tap here</small></a>
   <section class="center" aria-label="Plans">
@@ -367,5 +381,21 @@ window.addEventListener('pageshow',function(){document.querySelectorAll('a.tier.
 </script>
 <script src="site-menu.js?v=2"></script>
 <script src="visit.js?v=2" defer></script>
+<script>
+/* 11/30 (Tom): flip the $199 sticker to its "Live in 48 hrs" side every few seconds on computers; stops while the mouse is on it */
+(function(){
+  var main=document.querySelector(".price-badge.price-main"),live=document.querySelector(".price-badge.live-badge");
+  if(!main||!live)return;
+  var box=main.parentElement,paused=false,wide=window.matchMedia("(min-width:1001px)");
+  function show(flipped){box.classList.toggle("badges-flipped",flipped);
+    var big=wide.matches;main.setAttribute("aria-hidden",big&&flipped?"true":"false");live.setAttribute("aria-hidden",big&&!flipped?"true":"false");
+    main.tabIndex=big&&flipped?-1:0;live.tabIndex=big&&!flipped?-1:0;}
+  show(false);
+  setInterval(function(){if(!paused&&wide.matches&&!document.hidden)show(!box.classList.contains("badges-flipped"));},4000);
+  [main,live].forEach(function(b){b.addEventListener("mouseenter",function(){paused=true;});b.addEventListener("mouseleave",function(){paused=false;});
+    b.addEventListener("focus",function(){paused=true;});b.addEventListener("blur",function(){paused=false;});});
+  (wide.addEventListener?wide.addEventListener("change",function(){show(false);}):wide.addListener(function(){show(false);}));
+})();
+</script>
 </body>
 </html>
