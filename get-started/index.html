@@ -517,6 +517,23 @@ try {
     }).observe(plans, { attributes: true, attributeFilter: ["hidden"] });
   }
 
+  // 12/1 (Tom): a lead's own link (?lead=…&k=… from the Get Started email, or the free-trial link ?lead=…&t=…)
+  // fills in what we already have. They can change anything — what they type wins.
+  const LEAD = /^lead_[a-f0-9]{16}$/.test(params.get("lead") || "") ? params.get("lead") : "";
+  const LEAD_KEY = /^[A-Za-z0-9_-]{32}$/.test(params.get("k") || "") ? params.get("k") : "";
+  if (LEAD && (LEAD_KEY || TRIAL)) {
+    const q = new URLSearchParams({ lead: LEAD });
+    if (LEAD_KEY) q.set("k", LEAD_KEY); else q.set("t", params.get("t"));
+    fetch(`${SERVER}/api/lead-prefill?${q}`, { cache: "no-store" }).then(r => (r.ok ? r.json() : null)).then(d => {
+      if (!d || !d.success) return;
+      const fill = (id, value) => { const box = document.getElementById(id); if (box && !box.value.trim() && value) box.value = value; };
+      const fillAll = () => { fill("fName", d.name); fill("fBiz", d.business); fill("fEmail", d.email); fill("fPhone", d.phone); fill("fAddress", d.address); };
+      // after the form helper puts any saved form back (it runs on load), so it can't wipe these out
+      const later = () => requestAnimationFrame(() => requestAnimationFrame(fillAll));
+      if (document.readyState === "complete") later(); else window.addEventListener("load", later);
+    }).catch(() => {});
+  }
+
   // Who's signing up: what they typed in the Get Started form above
   function signupInfo() {
     let saved = {};
@@ -554,8 +571,9 @@ try {
           businessName: info.businessName, ownerName: info.ownerName, phone: info.phone, email: info.email,
           businessAddress: info.businessAddress, businessNotes: info.businessNotes,
           testPass: TEST_PASS || undefined,
+          lead: LEAD && LEAD_KEY ? LEAD : undefined, leadKey: LEAD && LEAD_KEY ? LEAD_KEY : undefined,
           trial: TRIAL && picked === "progo" ? "30" : undefined,
-          lead: TRIAL && picked === "progo" ? params.get("lead") : undefined,
+          ...(TRIAL && picked === "progo" ? { lead: params.get("lead") } : {}),
           invite: TRIAL && picked === "progo" ? params.get("t") : undefined
         })
       });
