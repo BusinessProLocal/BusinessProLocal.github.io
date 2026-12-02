@@ -172,11 +172,8 @@
       }
     } },
     // 11/29 (Tom): check 17 — the page is locked at one width, so a smaller screen cuts off the menu and Call button
+    // 12/1 (Tom): no Phone example here — phones get the builder's own phone version, so the cut-off shows on laptops and tablets
     fit: { views: {
-      "Phone example": {
-        without: phone('<div class="mx-clip"><div class="mx-wide">' + navBar(true) + '<div class="mx-hero"><b>' + BIZ + '</b><p>Roofing, gutters and repairs</p></div></div></div><div class="mx-hscroll"></div>') + '<div class="mx-note">The page doesn\'t shrink, so the Call button is off the edge and they have to scroll sideways.</div>',
-        with: phone(navBar(false) + '<div class="mx-hero"><b>' + BIZ + '</b><p>Roofing, gutters and repairs</p><div class="mx-btn">📞 Call Now</div></div>') + '<div class="mx-note good">Everything fits the screen. Menu and Call button right there.</div>'
-      },
       "Computer example": {
         without: pc(tab(mark, BIZ, true), HOST, '<div class="mx-clip"><div class="mx-wide">' + navBar(true) + '<div class="mx-hero"><b>' + BIZ + '</b><p>Roofing, gutters and repairs</p></div></div></div><div class="mx-hscroll"></div>') + '<div class="mx-note">On a smaller laptop or half-size window, the menu and Call button get cut off.</div>',
         with: pc(tab(mark, BIZ, true), HOST, navBar(false) + '<div class="mx-hero"><b>' + BIZ + '</b><p>Roofing, gutters and repairs</p><div class="mx-btn">📞 Call Now</div></div>') + '<div class="mx-note good">The page shrinks to fit the window. Nothing gets cut off.</div>'
