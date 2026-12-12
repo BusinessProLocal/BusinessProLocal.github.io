@@ -170,6 +170,8 @@ main{max-width:1100px;margin:0 auto;padding:0 16px 40px}
 .v3-head>div{font-weight:900;text-align:center;font-family:var(--display);font-size:1.08rem;display:flex;align-items:center;justify-content:center}
 .v3-head .them{background:#f4f4f4}
 .v3-head .us{color:#e9cd6b}
+.v3-head>div{flex-direction:column;gap:3px}
+.v3-who{display:block;font-family:var(--ui);font-weight:600;font-size:.72rem;color:#555;letter-spacing:.01em}
 .v3-row:not(.v3-head) .them::before{content:"\2717";color:#b00020;font-weight:900;margin-right:7px}
 .v3-row:not(.v3-head) .us::before{content:"\2713";color:#e9cd6b;font-weight:900;margin-right:7px}
 /* phones: row name across the top, then the three columns */
@@ -179,6 +181,7 @@ main{max-width:1100px;margin:0 auto;padding:0 16px 40px}
   .v3-head .what{display:none}
   .v3-row>div{padding:9px 7px;font-size:.78rem;line-height:1.35}
   .v3-head>div{font-size:.8rem;padding:10px 4px}
+  .v3-who{font-size:.64rem}
   .v3-row:not(.v3-head) .them::before,.v3-row:not(.v3-head) .us::before{margin-right:4px}
 }
 /* CLOSING */
@@ -233,7 +236,7 @@ nav.site-nav .site-burger-panel a:hover{background:#f4f4f5}
       <div class="bk-bar"><button type="button" class="bk-close" data-book-close>Close the book</button></div>
       <h2 class="vs-title">Side by side</h2>
       <section class="v3" aria-label="Big national companies, do-it-yourself AI builders and Business Pro compared">
-      <div class="v3-row v3-head"><div class="what"></div><div class="them">Big national companies</div><div class="them">Do-it-yourself AI builders</div><div class="us">Business Pro</div></div>
+      <div class="v3-row v3-head"><div class="what"></div><div class="them">Big national companies<small class="v3-who">(Hibu, Thryv, UENI)</small></div><div class="them">Do-it-yourself AI builders<small class="v3-who">(Wix, GoDaddy, Squarespace)</small></div><div class="us">Business Pro</div></div>
       <div class="v3-row"><div class="what">Testing</div><div class="them">Varies by company.</div><div class="them">On you. Every page, link and button gets checked by hand.</div><div class="us">We test every page, link and booking before you ever see it.</div></div>
       <div class="v3-row"><div class="what">Going live</div><div class="them">On their schedule.</div><div class="them">Live the moment you hit publish, mistakes and all.</div><div class="us">Live within 48 hours after you approve it.</div></div>
       <div class="v3-row"><div class="what">Getting found on Google</div><div class="them">Often sold as add-ons.</div><div class="them">Up to you to figure out.</div><div class="us">Google-ready SEO, Google voice search and Google Business Profile setup on every plan.</div></div>
