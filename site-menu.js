@@ -19,6 +19,8 @@
   // every page's menu ends with the Free Website Check
   const root = home ? home.getAttribute("href").replace(/\/?$/, "/").replace(/^\.\/$/, "") : "";
   if (!links.some(link => /website-check/.test(link.href))) links.push({ href: `${root}website-check/`, text: "Free Website Check" });
+  // 12/15 (Tom): and Privacy last, so every visitor can see what we keep about their visit
+  if (!links.some(link => /privacy/.test(link.href))) links.push({ href: `${root}privacy/`, text: "Privacy" });
   links.forEach(link => {
     const item = document.createElement("a");
     item.href = link.href;
