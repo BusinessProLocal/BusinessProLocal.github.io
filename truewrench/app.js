@@ -7,11 +7,13 @@ const KINDS = {
   odo_start: { name: "Starting odometer", need: true },
   before:    { name: "Before photos",     need: true },
   during:    { name: "During photos",     need: false },
+  video:     { name: "Job videos",        need: false },
   receipt:   { name: "Parts receipts",    need: true },
   after:     { name: "After photos",      need: true },
   odo_end:   { name: "Ending odometer",   need: true },
 };
-const ORDER = ["odo_start", "before", "during", "receipt", "after", "odo_end"];
+const ORDER = ["odo_start", "before", "during", "video", "receipt", "after", "odo_end"];
+const VIDEO_MAX_SEC = 180; // 3 minutes per clip keeps files phone-sized
 const DAY = 86400000;
 
 // ---------------- storage (IndexedDB) ----------------
@@ -52,6 +54,17 @@ const fmtDate = t => new Date(t).toLocaleDateString([], { month: "numeric", day:
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const miles = n => (n == null || n === "") ? "—" : Number(n).toLocaleString() + " mi";
 const $ = id => document.getElementById(id);
+async function sha256(blob) {
+  if (!crypto.subtle) return "";
+  const h = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
+  return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+// v1: opens YouTube (app on Android) already searched for this vehicle + job. v2 will list them in the app.
+function howToUrl(job) {
+  const q = `${job.vehicle || ""} ${job.title || ""} DIY`.replace(/\s+/g, " ").trim();
+  return "https://www.youtube.com/results?search_query=" + encodeURIComponent(q);
+}
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 // ---------------- black-and-gold pop-up ----------------
 function pop({ title, text, input, buttons }) {
@@ -76,10 +89,10 @@ function pop({ title, text, input, buttons }) {
 // ---------------- camera (in-app only) ----------------
 const Cam = {
   stream: null, geo: null,
-  async start() {
-    this.stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false,
-    });
+  async start(audio = false) {
+    const video = { facingMode: { ideal: "environment" }, width: { ideal: audio ? 1280 : 1920 }, height: { ideal: audio ? 720 : 1080 } };
+    try { this.stream = await navigator.mediaDevices.getUserMedia({ video, audio }); }
+    catch (e) { if (!audio) throw e; this.stream = await navigator.mediaDevices.getUserMedia({ video, audio: false }); }
     $("video").srcObject = this.stream;
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
@@ -110,18 +123,98 @@ const Cam = {
     const gps = this.geo ? `GPS ${this.geo.lat}, ${this.geo.lng}` : "GPS off";
     g.fillText(`${job.title} · ${job.vehicle || ""} · ${gps}`, W / 2, H + strip * 0.74, W * 0.96);
     const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.85));
-    const buf = await blob.arrayBuffer();
-    let hash = "";
-    if (crypto.subtle) {
-      const h = await crypto.subtle.digest("SHA-256", buf);
-      hash = [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, "0")).join("");
-    }
+    const hash = await sha256(blob);
     const photo = { id: uid(), jobId: job.id, kind, takenAt: now, geo: this.geo, hash, blob };
     await DB.put("photos", photo);
     const fl = $("flash"); fl.style.opacity = ".8"; setTimeout(() => fl.style.opacity = "0", 120);
     if (navigator.vibrate) navigator.vibrate(40);
     return photo;
   },
+  // Job video: recorded only here. Every frame gets the TrueWrench stamp (live date/time, GPS, job)
+  // burned in, the clip is fingerprinted (SHA-256) and locked to the job. Max 3 minutes a clip.
+  record(job) {
+    return new Promise(async res => {
+      if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
+        await pop({ title: "Video not supported", text: "This browser can't record video. Open TrueWrench in Chrome." });
+        return res(0);
+      }
+      try { await this.start(true); }
+      catch (e) {
+        await pop({ title: "Camera blocked", text: "TrueWrench needs the camera (and microphone for sound). Tap the lock icon by the web address, turn them on, then try again." });
+        return res(0);
+      }
+      const v = $("video"), c = $("canvas"), g = c.getContext("2d");
+      const lbl = $("camLbl"), cnt = $("camCount"), done = $("camDone"), shut = $("shutter");
+      lbl.textContent = "Job video"; cnt.textContent = "Tap the red button to record (3 min max)";
+      done.style.opacity = ".4"; shut.classList.add("rec");
+      $("cam").style.display = "flex";
+      await new Promise(r => v.readyState >= 2 ? r() : v.onloadeddata = r);
+      const W = Math.min(v.videoWidth || 1280, 1280), H = Math.round(W * (v.videoHeight || 720) / (v.videoWidth || 1280));
+      const strip = Math.round(H * 0.1);
+      c.width = W; c.height = H + strip;
+      let raf = 0;
+      const draw = () => {
+        g.drawImage(v, 0, 0, W, H);
+        g.fillStyle = "#000"; g.fillRect(0, H, W, strip);
+        g.fillStyle = "#d4af37"; g.fillRect(0, H, W, Math.max(2, strip * 0.04));
+        g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillStyle = "#f3d77a"; g.font = `bold ${Math.round(strip * 0.34)}px Arial`;
+        const now = new Date();
+        g.fillText(`TRUEWRENCH · JOB VIDEO · ${now.toLocaleDateString()} ${now.toLocaleTimeString()}`, W / 2, H + strip * 0.36, W * 0.96);
+        g.fillStyle = "#cccccc"; g.font = `${Math.round(strip * 0.26)}px Arial`;
+        g.fillText(`${job.title} · ${job.vehicle || ""} · ${this.geo ? `GPS ${this.geo.lat}, ${this.geo.lng}` : "GPS off"}`, W / 2, H + strip * 0.74, W * 0.96);
+        raf = requestAnimationFrame(draw);
+      };
+      draw();
+      const out = c.captureStream(30);
+      this.stream.getAudioTracks().forEach(t => out.addTrack(t));
+      const type = ["video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"].find(t => MediaRecorder.isTypeSupported(t)) || "";
+      let rec = null, chunks = [], startedAt = 0, timer = 0, saved = 0, finishing = false;
+      const close = () => {
+        cancelAnimationFrame(raf); clearInterval(timer);
+        $("cam").style.display = "none"; shut.classList.remove("rec", "on"); this.stop();
+        shut.onclick = done.onclick = $("camCancel").onclick = null;
+        res(saved);
+      };
+      const stopRec = () => new Promise(r => { if (!rec || rec.state === "inactive") return r(); rec.onstop = r; rec.stop(); });
+      const save = async () => {
+        if (finishing) return; finishing = true;
+        clearInterval(timer); await stopRec(); shut.classList.remove("on");
+        const blob = new Blob(chunks, { type: (rec && rec.mimeType) || type || "video/webm" });
+        cnt.textContent = "Saving…";
+        const secs = Math.round((Date.now() - startedAt) / 1000);
+        const clip = { id: uid(), jobId: job.id, kind: "video", takenAt: startedAt, secs, geo: this.geo, hash: await sha256(blob), blob };
+        await DB.put("photos", clip);
+        saved++;
+        if (navigator.vibrate) navigator.vibrate(60);
+        close();
+      };
+      shut.onclick = () => {
+        if (rec && rec.state === "recording") return save();
+        chunks = [];
+        try { rec = new MediaRecorder(out, { mimeType: type || undefined, videoBitsPerSecond: 2500000 }); }
+        catch (e) { rec = new MediaRecorder(out); }
+        rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+        rec.start(1000);
+        startedAt = Date.now(); shut.classList.add("on"); done.style.opacity = "1";
+        timer = setInterval(() => {
+          const s = (Date.now() - startedAt) / 1000;
+          cnt.textContent = `● REC ${mmss(s)} / ${mmss(VIDEO_MAX_SEC)} — tap again to stop`;
+          if (s >= VIDEO_MAX_SEC) save();
+        }, 250);
+      };
+      done.onclick = () => { if (rec && rec.state === "recording") save(); };
+      $("camCancel").onclick = async () => {
+        if (rec && rec.state === "recording") {
+          const r = await pop({ title: "Throw this clip away?", text: "It hasn't been saved yet.", buttons: [{ text: "Keep recording", cls: "gold", value: false }, { text: "Throw it away", cls: "danger", value: true }] });
+          if (!r.value) return;
+          await stopRec();
+        }
+        close();
+      };
+    });
+  },
+
   // Opens the camera; resolves with how many photos were taken.
   shoot(job, kind, { min = 1, max = 99 } = {}) {
     return new Promise(async res => {
@@ -167,7 +260,7 @@ function status(job, photos) {
   let pill;
   if (!job.closedAt) pill = `<span class="pill p-open">OPEN · day ${days}${days > 7 ? " (over a week)" : " of 7"}</span>`;
   else if (missing.length) pill = `<span class="pill p-inc">INCOMPLETE RECORD</span>`;
-  else if (n("during")) pill = `<span class="pill p-gold">GOLD RECORD</span>`;
+  else if (n("during") || n("video")) pill = `<span class="pill p-gold">GOLD RECORD</span>`;
   else pill = `<span class="pill p-solid">SOLID RECORD</span>`;
   return { missing, total, days, pill, n };
 }
@@ -279,18 +372,24 @@ const App = {
         <div><div class="note">Finish</div><div class="odo">${miles(j.endMiles)}</div></div>
       </div>
       ${j.endMiles != null && j.startMiles != null ? `<div class="note" style="margin-top:6px">Driven during the job: ${miles(j.endMiles - j.startMiles)}</div>` : ""}
-    </div>`;
+    </div>
+    <a class="btn yt" href="${howToUrl(j)}" target="_blank" rel="noopener">&#9654; Watch how-to videos</a>
+    <div class="note" style="margin-top:-4px">YouTube videos for ${esc(j.vehicle)}: ${esc(j.title)}</div>`;
     if (open) h += `<div class="row2">
         <button class="btn ghost" onclick="App.add('${id}','receipt')">+ Receipt</button>
         <button class="btn ghost" onclick="App.add('${id}','during')">+ During photo</button>
       </div>
+      <button class="btn ghost" onclick="App.addVideo('${id}')">&#9679; Record job video</button>
       <button class="btn ghost" onclick="App.add('${id}','before')">+ More before photos</button>`;
     for (const k of ORDER) {
       const list = photos.filter(p => p.kind === k);
       const tag = KINDS[k].need ? (list.length ? `<span class="have">✓ done</span>` : `<span class="need">needed</span>`) : `<span class="have">${list.length ? "✓ bonus" : "bonus"}</span>`;
       h += `<div class="card sec"><h3>${KINDS[k].name} ${tag}</h3>`;
-      h += list.length ? `<div class="grid">${list.map(p => `<img src="${this.url(p.blob)}" onclick="App.view('${p.id}')" alt="">`).join("")}</div>`
-        : `<div class="empty">${k === "during" ? "Optional. During photos turn a Solid record into a Gold record." : k.startsWith("odo_end") || k === "after" ? "Taken when you finish the job." : "None yet."}</div>`;
+      h += list.length ? `<div class="grid">${list.map(p => p.kind === "video"
+          ? `<div class="vtile" onclick="App.view('${p.id}')"><span>&#9654;</span><small>${mmss(p.secs || 0)}</small></div>`
+          : `<img src="${this.url(p.blob)}" onclick="App.view('${p.id}')" alt="">`).join("")}</div>`
+        : `<div class="empty">${k === "video" ? "Optional. Record the job in the app: stamped, fingerprinted and locked to this job. Videos also make it a Gold record."
+          : k === "during" ? "Optional. During photos turn a Solid record into a Gold record." : k.startsWith("odo_end") || k === "after" ? "Taken when you finish the job." : "None yet."}</div>`;
       h += `</div>`;
     }
     h += `<div class="card sec"><h3>Notes</h3>
@@ -308,6 +407,24 @@ const App = {
     const j = await DB.get("jobs", id);
     await Cam.shoot(j, kind, { min: 1 });
     this.job(id);
+  },
+
+  async addVideo(id) {
+    const j = await DB.get("jobs", id);
+    await Cam.record(j);
+    this.job(id);
+  },
+
+  async saveVideo(pid) {
+    const p = await DB.get("photos", pid);
+    const j = await DB.get("jobs", p.jobId);
+    const ext = /mp4/.test(p.blob.type) ? "mp4" : "webm";
+    const name = `TrueWrench ${(j && j.title) || "job"} ${new Date(p.takenAt).toISOString().slice(0, 10)}.${ext}`.replace(/[^A-Za-z0-9 ._-]/g, "");
+    const file = new File([p.blob], name, { type: p.blob.type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e.name === "AbortError") return; }
+    }
+    const a = document.createElement("a"); a.href = this.url(p.blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
   },
 
   async finish(id) {
@@ -344,6 +461,14 @@ const App = {
     const p = await DB.get("photos", pid);
     const u = this.url(p.blob);
     const el = $("view");
+    if (p.kind === "video") {
+      el.innerHTML = `<video src="${u}" controls playsinline style="max-width:100%;max-height:70vh;border:1px solid var(--gold);border-radius:8px"></video>
+        <div class="info">Job video · ${fmt(p.takenAt)} · ${mmss(p.secs || 0)}<br>${p.geo ? `GPS ${p.geo.lat}, ${p.geo.lng}` : "GPS off"}<br>Fingerprint ${esc((p.hash || "").slice(0, 16))}…</div>
+        <button class="btn gold" style="max-width:300px" onclick="App.saveVideo('${p.id}')">Save / share (YouTube, phone)</button>
+        <button class="btn ghost" style="max-width:300px" onclick="var v=document.querySelector('#view video');if(v)v.pause();document.getElementById('view').style.display='none'">Close</button>`;
+      el.style.display = "flex";
+      return;
+    }
     el.innerHTML = `<img src="${u}" alt="">
       <div class="info">${esc(KINDS[p.kind].name)} · ${fmt(p.takenAt)}<br>${p.geo ? `GPS ${p.geo.lat}, ${p.geo.lng}` : "GPS off"}<br>Fingerprint ${esc(p.hash.slice(0, 16))}…</div>
       <button class="btn gold" style="max-width:300px" onclick="document.getElementById('view').style.display='none'">Close</button>`;
