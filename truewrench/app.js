@@ -336,6 +336,14 @@ const App = {
     const t = await pop({ title: "New job", text: "What are you doing?", input: { placeholder: "Transmission fluid change — front and rear" },
       buttons: [{ text: "Next", cls: "gold", value: true }, { text: "Cancel", cls: "ghost", value: false }] });
     if (!t.value || !t.input) return;
+    // 12/16 (Tom): watch the how-to videos BEFORE the wrench comes out, then start the job.
+    while (true) {
+      const w = await pop({ title: t.input, text: `${esc(v.name)}<br><br>Watch how others did this job first, then start yours.`,
+        buttons: [{ text: "\u25B6 Watch how-to videos", cls: "yt", value: "yt" }, { text: "Start job", cls: "gold", value: "go" }, { text: "Cancel", cls: "ghost", value: false }] });
+      if (!w.value) return;
+      if (w.value === "go") break;
+      window.open(howToUrl({ vehicle: v.name, title: t.input }), "_blank", "noopener");
+    }
     const go = await pop({ title: "Step 1: Odometer", text: "First, take a photo of the odometer. Then before photos of the job.<br><br>The camera opens right in the app. Phone gallery photos can't be used.",
       buttons: [{ text: "Open camera", cls: "gold", value: true }, { text: "Cancel", cls: "ghost", value: false }] });
     if (!go.value) return;
