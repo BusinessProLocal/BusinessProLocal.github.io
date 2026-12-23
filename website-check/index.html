@@ -298,7 +298,10 @@ nav.site-nav .site-burger-panel a:hover{background:#f4f4f5}
         : 'Your website has ' + esc(report.pageCount || 1) + ' page' + (report.pageCount === 1 ? '' : 's') + ', so our ProGo plan fits. We rebuild it, set up Google for you, and you approve it before it goes live.';
       button = '<a class="cta plan-cta" href="get-started/?plan=progo">' + (none ? 'Build it for $199' : 'Fix it for $199') + '<small>Best plan for you</small></a>';
     } else if (fit) {
-      line = 'Your website ' + (fit.plan === "business-pro" ? 'sells online' : fit.plan === "professional-plus" ? 'takes bookings for a whole team' : fit.reason === "takes bookings" ? 'takes bookings' : 'has ' + esc(report.pageCount) + ' pages') +
+      // 12/22 (Tom): barbershops, salons, spas, tattoo shops and pet groomers are always Professional Plus
+      line = fit.type === "shops that book appointments"
+        ? 'Our Professional Plus plan is made for shops that book appointments. Customers book online any time, and you approve your website before it goes live.'
+        : 'Your website ' + (fit.plan === "business-pro" ? 'sells online' : fit.plan === "professional-plus" ? 'takes bookings for a whole team' : fit.reason === "takes bookings" ? 'takes bookings' : 'has ' + esc(report.pageCount) + ' pages') +
         ', so it needs more than a basic website. We build it, set up Google for you, and you approve it before it goes live.';
       // 11/29 (Tom): the button is the plan's name, with "Best plan for you" small under it (no price)
       button = '<a class="cta plan-cta" href="get-started/?plan=' + esc(fit.plan) + '">' + esc(fit.name) + '<small>Best plan for you</small></a>';
