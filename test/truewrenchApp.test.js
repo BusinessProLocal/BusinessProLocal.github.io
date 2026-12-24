@@ -1,4 +1,4 @@
-// TrueWrench v5 + v6 (12/24, Tom): job list, work time off the photo stamps, backup, and the red, white and blue skin.
+// OwnFix v5 + v6 (12/24, Tom): job list, work time off the photo stamps, backup, and the red, white and blue skin.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -45,7 +45,7 @@ test("a backup comes back exactly the same", async () => {
   assert.equal(two.blob.type, "video/mp4");
   assert.equal(one.kind, "before");
   await assert.rejects(B.open(file.slice(0, file.size - 2)), /cut short/);
-  await assert.rejects(B.open(new Blob(["hello there, not a backup"])), /isn't a TrueWrench backup/);
+  await assert.rejects(B.open(new Blob(["hello there, not a backup"])), /isn't an OwnFix backup/);
 });
 test("the offline copy holds every file the page loads, and every one is there", () => {
   const html = read("index.html"), sw = read("sw.js");
@@ -68,4 +68,9 @@ test("no black and gold left: gold is only the Gold record badge", () => {
   assert.equal((all.match(/d4af37/gi) || []).length, 1);
   assert.doesNotMatch(all, /--gold|f3d77a|0b0b0b/i);
   assert.match(read("index.html"), /We fix our own/);
+});
+
+test("the app is OwnFix everywhere people can see (renamed 12/24), and nobody's saved records moved", () => {
+  for (const f of fs.readdirSync(dir).filter(f => /\.(js|html|json)$/.test(f))) assert.doesNotMatch(fs.readFileSync(path.join(dir, f), "utf8"), /TrueWrench|TRUEWRENCH/, f);
+  assert.match(fs.readFileSync(path.join(dir, "app.js"), "utf8"), /indexedDB\.open\("truewrench", 1\)/); // same storage as before the rename
 });

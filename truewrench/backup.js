@@ -1,4 +1,4 @@
-// TrueWrench backup (12/24): every record lives on the phone, so a lost phone would lose the proof.
+// OwnFix backup (12/24): every record lives on the phone, so a lost phone would lose the proof.
 // One file holds the vehicle, the jobs, and every photo and video exactly as taken.
 // Layout: "TWBACKUP1" + 10-digit length + the list (JSON) + the photos and videos end to end.
 (function (root) {
@@ -12,7 +12,7 @@
 
   // Throws plain words the app can show. Photos come back one at a time so a big file fits in memory.
   async function open(file) {
-    const bad = () => new Error("That isn't a TrueWrench backup file.");
+    const bad = () => new Error("That isn't an OwnFix backup file.");
     const head = await file.slice(0, HEAD).text();
     if (!head.startsWith(MAGIC)) throw bad();
     const size = Number(head.slice(MAGIC.length));

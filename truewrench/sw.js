@@ -1,6 +1,6 @@
-// TrueWrench service worker — lets the app open with no signal (garage, driveway).
-const CACHE = "truewrench-v10";
-const FILES = ["./", "index.html", "checks.js?v=4", "joblist.js?v=6", "backup.js?v=6", "sync.js?v=8", "app.js?v=8", "logo.png?v=1", "logo-word.png?v=1", "oswald-700.woff2", "oswald-500.woff2", "manifest.json?v=4", "icon-192.png?v=2", "icon-512.png?v=2", "icon-mask-192.png?v=2", "icon-mask-512.png?v=2"];
+// OwnFix service worker — lets the app open with no signal (garage, driveway).
+const CACHE = "truewrench-v11";
+const FILES = ["./", "index.html", "checks.js?v=5", "joblist.js?v=7", "backup.js?v=7", "sync.js?v=9", "app.js?v=9", "logo.png?v=2", "logo-word.png?v=2", "oswald-700.woff2", "oswald-500.woff2", "manifest.json?v=5", "icon-192.png?v=3", "icon-512.png?v=3", "icon-mask-192.png?v=3", "icon-mask-512.png?v=3"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))));

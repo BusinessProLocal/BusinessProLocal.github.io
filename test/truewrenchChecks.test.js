@@ -1,4 +1,4 @@
-// TrueWrench v4 checks (12/17, Tom): odometer/VIN photo reading rules, miles can't go down, tool links.
+// OwnFix v4 checks (12/17, Tom): odometer/VIN photo reading rules, miles can't go down, tool links.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const C = require("../truewrench/checks.js");

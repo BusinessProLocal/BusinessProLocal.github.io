@@ -1,4 +1,4 @@
-// TrueWrench checks — plain logic shared by the app and the tests (no screen code here).
+// OwnFix checks — plain logic shared by the app and the tests (no screen code here).
 // 12/17 (Tom): the app reads the odometer and VIN photos itself, so a picture of a laptop
 // (or of somebody else's car) can't pass as proof. Miles have to go up from the last job.
 (function (root) {

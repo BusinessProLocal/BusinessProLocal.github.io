@@ -1,4 +1,4 @@
-// TrueWrench v8 — proof of DIY car work.
+// OwnFix v9 — proof of DIY car work.
 // v8 (12/24, Tom): online records. Sign in with your email and every job saves to your own private account (sync.js).
 // v7 (12/24, Tom): the location is never on a photo, a video or anything shared (most jobs are in somebody's driveway).
 // v6 (12/24, Tom): red, white and blue skin, logo, vehicle photo, gauges, recent jobs with their photos.
@@ -172,7 +172,7 @@ const Cam = {
     const f1 = Math.round(strip * 0.34), f2 = Math.round(strip * 0.26);
     g.textAlign = "center"; g.textBaseline = "middle";
     g.fillStyle = "#ffffff"; g.font = `bold ${f1}px Arial`;
-    g.fillText(`TRUEWRENCH · ${KINDS[kind].name.toUpperCase()} · ${fmt(now)}`, W / 2, H + strip * 0.36, W * 0.96);
+    g.fillText(`OWNFIX · ${KINDS[kind].name.toUpperCase()} · ${fmt(now)}`, W / 2, H + strip * 0.36, W * 0.96);
     g.fillStyle = "#d5e0f5"; g.font = `${f2}px Arial`;
     g.fillText([job.title, job.vehicle].filter(Boolean).join(" · "), W / 2, H + strip * 0.74, W * 0.96);
     const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.85));
@@ -183,17 +183,17 @@ const Cam = {
     if (navigator.vibrate) navigator.vibrate(40);
     return photo;
   },
-  // Job video: recorded only here. Every frame gets the TrueWrench stamp (live date/time, job)
+  // Job video: recorded only here. Every frame gets the OwnFix stamp (live date/time, job)
   // burned in, the clip is fingerprinted (SHA-256) and locked to the job. Max 3 minutes a clip.
   record(job) {
     return new Promise(async res => {
       if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
-        await pop({ title: "Video not supported", text: "This browser can't record video. Open TrueWrench in Chrome." });
+        await pop({ title: "Video not supported", text: "This browser can't record video. Open OwnFix in Chrome." });
         return res(0);
       }
       try { await this.start(true); }
       catch (e) {
-        await pop({ title: "Camera blocked", text: "TrueWrench needs the camera (and microphone for sound). Tap the lock icon by the web address, turn them on, then try again." });
+        await pop({ title: "Camera blocked", text: "OwnFix needs the camera (and microphone for sound). Tap the lock icon by the web address, turn them on, then try again." });
         return res(0);
       }
       const v = $("video"), c = $("canvas"), g = c.getContext("2d");
@@ -213,7 +213,7 @@ const Cam = {
         g.textAlign = "center"; g.textBaseline = "middle";
         g.fillStyle = "#ffffff"; g.font = `bold ${Math.round(strip * 0.34)}px Arial`;
         const now = new Date();
-        g.fillText(`TRUEWRENCH · JOB VIDEO · ${now.toLocaleDateString()} ${now.toLocaleTimeString()}`, W / 2, H + strip * 0.36, W * 0.96);
+        g.fillText(`OWNFIX · JOB VIDEO · ${now.toLocaleDateString()} ${now.toLocaleTimeString()}`, W / 2, H + strip * 0.36, W * 0.96);
         g.fillStyle = "#d5e0f5"; g.font = `${Math.round(strip * 0.26)}px Arial`;
         g.fillText([job.title, job.vehicle].filter(Boolean).join(" · "), W / 2, H + strip * 0.74, W * 0.96);
         raf = requestAnimationFrame(draw);
@@ -273,7 +273,7 @@ const Cam = {
     return new Promise(async res => {
       try { await this.start(); }
       catch (e) {
-        await pop({ title: "Camera blocked", text: "TrueWrench needs the camera. Tap the lock icon by the web address, turn Camera on, then try again." });
+        await pop({ title: "Camera blocked", text: "OwnFix needs the camera. Tap the lock icon by the web address, turn Camera on, then try again." });
         return res(null);
       }
       $("camLbl").textContent = label; $("camCount").textContent = "Fill the screen with it, no glare";
@@ -300,7 +300,7 @@ const Cam = {
     return new Promise(async res => {
       try { await this.start(); }
       catch (e) {
-        await pop({ title: "Camera blocked", text: "TrueWrench needs the camera. Tap the lock icon by the web address, turn Camera on, then try again." });
+        await pop({ title: "Camera blocked", text: "OwnFix needs the camera. Tap the lock icon by the web address, turn Camera on, then try again." });
         return res(0);
       }
       let taken = 0;
@@ -469,7 +469,7 @@ const App = {
     const v = vehicle();
     const jobs = (await DB.all("jobs")).sort((a, b) => b.startedAt - a.startedAt);
     let h = "";
-    if (deferredInstall) h += `<button class="btn ghost" onclick="App.install()">Install TrueWrench on this phone</button>`;
+    if (deferredInstall) h += `<button class="btn ghost" onclick="App.install()">Install OwnFix on this phone</button>`;
     if (v) {
       const pic = await DB.get("photos", CAR_PHOTO), at = C.lastKnownMiles(jobs, C.keyOf(v));
       h += `<div class="card car"><button class="carpic" onclick="App.carPhoto()" aria-label="${pic ? "Change the photo of your vehicle" : "Add a photo of your vehicle"}">${pic ? `<img src="${this.url(pic.blob)}" alt="">`
@@ -641,7 +641,7 @@ const App = {
     // the private location stays on this phone, so it isn't in the copy either
     const file = B.pack({ vehicle: vehicle(), jobs, photos: photos.map(({ geo, ...p }) => p), madeAt });
     const a = document.createElement("a");
-    a.href = this.url(file); a.download = `TrueWrench Backup ${new Date(madeAt).toLocaleDateString("sv-SE")}.twbackup`;
+    a.href = this.url(file); a.download = `OwnFix Backup ${new Date(madeAt).toLocaleDateString("sv-SE")}.twbackup`;
     document.body.appendChild(a); a.click(); a.remove();
     const r = await pop({ title: "Copy saved", text: "It's in this phone's <b>Downloads</b>. Now send it somewhere else, like your email or your computer. If the phone is lost, a copy on the phone is lost too.",
       buttons: [{ text: "Got it", cls: "gold", value: true }, { text: "It didn't download", cls: "ghost", value: false }] });
@@ -873,7 +873,7 @@ const App = {
       ${before.length ? `<div class="note" style="margin-top:8px">Used last time on this job:</div><div>${chips(before)}</div>` : ""}
       ${usual.length ? `<div class="note" style="margin-top:8px">Often used on this job. Tap the ones you used:</div><div>${chips(usual)}</div>` : ""}
       <button class="btn ghost" onclick="App.addTool('${id}')">+ Add a tool</button>
-      ${C.AMAZON_TAG ? `<div class="note">As an Amazon Associate, TrueWrench earns from qualifying purchases.</div>` : ""}
+      ${C.AMAZON_TAG ? `<div class="note">As an Amazon Associate, OwnFix earns from qualifying purchases.</div>` : ""}
     </div>`;
     h += `<div class="card sec"><h3>Notes</h3>
       <textarea id="notes" placeholder="Parts used, amounts, part numbers…" ${open ? "" : "readonly"}>${esc(j.notes)}</textarea></div>`;
@@ -979,19 +979,19 @@ const App = {
         <details><summary>Fingerprints (${ph.length + (j.away || []).length})</summary><p class="fp">${ph.concat(j.away || []).map(p => `${esc(KINDS[p.kind].name)} ${fmt(p.takenAt)}: ${esc(p.hash || "")}`).join("<br>")}</p></details>
       </section>`;
     }
-    const logo = await fetch("logo-word.png?v=1").then(r => r.blob()).then(b => new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(b); })).catch(() => "");
+    const logo = await fetch("logo-word.png?v=2").then(r => r.blob()).then(b => new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(b); })).catch(() => "");
     const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TrueWrench Service Record - ${esc(v.name)}</title><style>body{margin:0;background:#f3f5f9;color:#0a1c3f;font-family:Arial,sans-serif;text-align:center}
+<title>OwnFix Service Record - ${esc(v.name)}</title><style>body{margin:0;background:#f3f5f9;color:#0a1c3f;font-family:Arial,sans-serif;text-align:center}
 header{background:#00153c;color:#fff;border-bottom:5px solid #c8102e;padding:14px}h1{margin:0 0 6px}h1 img{width:100%;max-width:420px;border:0;border-radius:0}main{max-width:700px;margin:0 auto;padding:12px}
 section{background:#fff;border:1px solid #c3cde0;border-radius:12px;padding:14px;margin:12px 0}h2{color:#0a1c3f;font-size:18px;margin:0 0 6px}
 .g{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}figure{margin:0;width:calc(50% - 6px)}img{width:100%;border-radius:6px;border:1px solid #c3cde0}
 figcaption{font-size:12px;color:#41527a}.fp{font-size:11px;color:#41527a;word-break:break-all;text-align:left}p{line-height:1.5}.n{color:#41527a;font-size:13px}</style></head>
-<body><header><h1>${logo ? `<img src="${logo}" alt="TrueWrench">` : "TrueWrench"}</h1><div>Service record</div></header><main>
+<body><header><h1>${logo ? `<img src="${logo}" alt="OwnFix">` : "OwnFix"}</h1><div>Service record</div></header><main>
 <section><h2>${esc(v.name)}</h2>${v.vin ? `<p>VIN ${esc(v.vin)}</p>` : ""}<p>${jobs.length} job${jobs.length === 1 ? "" : "s"} · made ${fmt(Date.now())}</p>
-<p class="n">Every photo was taken with the TrueWrench in-app camera (no gallery uploads), stamped with the date and time, and fingerprinted when it was taken. The app reads the odometer and VIN photos and marks any reading it couldn't confirm. Videos stay on the owner's phone; their fingerprints are listed.</p></section>
+<p class="n">Every photo was taken with the OwnFix in-app camera (no gallery uploads), stamped with the date and time, and fingerprinted when it was taken. The app reads the odometer and VIN photos and marks any reading it couldn't confirm. Videos stay on the owner's phone; their fingerprints are listed.</p></section>
 ${body}</main></body></html>`;
     unbusy();
-    const name = `TrueWrench Service Record ${v.name} ${new Date().toISOString().slice(0, 10)}.html`.replace(/[^A-Za-z0-9 ._-]/g, "");
+    const name = `OwnFix Service Record ${v.name} ${new Date().toISOString().slice(0, 10)}.html`.replace(/[^A-Za-z0-9 ._-]/g, "");
     const file = new File([html], name, { type: "text/html" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e.name === "AbortError") return; }
@@ -1008,7 +1008,7 @@ ${body}</main></body></html>`;
       if (!r.value) return;
     }
     const ext = /mp4/.test(p.blob.type) ? "mp4" : "webm";
-    const name = `TrueWrench ${(j && j.title) || "job"} ${new Date(p.takenAt).toISOString().slice(0, 10)}.${ext}`.replace(/[^A-Za-z0-9 ._-]/g, "");
+    const name = `OwnFix ${(j && j.title) || "job"} ${new Date(p.takenAt).toISOString().slice(0, 10)}.${ext}`.replace(/[^A-Za-z0-9 ._-]/g, "");
     const file = new File([p.blob], name, { type: p.blob.type });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e.name === "AbortError") return; }

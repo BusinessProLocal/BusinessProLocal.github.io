@@ -1,4 +1,4 @@
-// TrueWrench online records (12/24, Tom): a private copy of every job, saved to the owner's account whenever there's signal.
+// OwnFix online records (12/24, Tom): a private copy of every job, saved to the owner's account whenever there's signal.
 // The phone stays in charge: everything works with no signal, and nothing here ever holds up a job.
 // What never leaves the phone: videos, and any location (including older photos that have it printed on them).
 (function (root) {
@@ -41,7 +41,7 @@
       } catch (e) { throw Object.assign(new Error("No signal right now."), { offline: true }); }
       if (r.ok && /^image\//.test(r.headers.get("content-type") || "")) return r.blob();
       const out = await r.json().catch(() => ({}));
-      if (!r.ok || !out.success) throw Object.assign(new Error(out.error || "Couldn't reach TrueWrench. It'll try again."), { status: r.status });
+      if (!r.ok || !out.success) throw Object.assign(new Error(out.error || "Couldn't reach OwnFix. It'll try again."), { status: r.status });
       return out;
     }
     const stop = why => Object.assign(new Error(why || "Signed out"), { stopped: true });

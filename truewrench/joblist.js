@@ -1,4 +1,4 @@
-// TrueWrench job list (12/16, Tom): pick the job instead of typing it. Tools are only suggestions;
+// OwnFix job list (12/16, Tom): pick the job instead of typing it. Tools are only suggestions;
 // the owner taps the ones he really used. Plain data + logic, shared by the app and the tests.
 (function (root) {
   const LIST = [
