@@ -90,6 +90,8 @@
   #cam .bar button { pointer-events:auto; }
   #cam .lbl { position:absolute; top:12px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,.75); border:1px solid #fff; color:#fff; padding:6px 14px; border-radius:20px; font-weight:bold; white-space:nowrap; }
   #cam .count { position:absolute; top:52px; left:50%; transform:translateX(-50%); color:#fff; font-size:13px; background:rgba(0,0,0,.6); padding:3px 10px; border-radius:10px; }
+  #camAim { display:none; position:absolute; left:11%; right:11%; top:42%; height:16%; border:3px solid #fff; border-radius:14px; box-shadow:0 0 0 2px var(--red),0 0 0 200vmax rgba(0,0,0,.35); pointer-events:none; }
+  #camAim span { position:absolute; left:0; right:0; bottom:100%; margin-bottom:10px; text-align:center; color:#fff; font-weight:bold; font-size:18px; text-shadow:0 1px 4px #000; }
   #shutter { width:98px; height:98px; border-radius:50%; border:7px solid var(--red); background:#fff; box-shadow:0 0 0 3px #fff,0 2px 14px rgba(0,0,0,.6); }
   #shutter:active { transform:scale(.92); }
   #cam .side { background:rgba(0,21,60,.85); border:1.5px solid #fff; color:#fff; border-radius:10px; min-width:84px; min-height:52px; padding:10px; font-size:17px; font-weight:bold; }
@@ -129,6 +131,7 @@
 
 <div id="cam">
   <video id="video" autoplay playsinline muted></video>
+  <div id="camAim"><span id="camAimTxt"></span></div>
   <div class="lbl" id="camLbl">Photo</div>
   <div class="count" id="camCount"></div>
   <div class="bar">
@@ -142,10 +145,10 @@
 <div id="view"></div>
 <canvas id="canvas" style="display:none"></canvas>
 
-<script src="checks.js?v=6"></script>
+<script src="checks.js?v=7"></script>
 <script src="joblist.js?v=7"></script>
 <script src="backup.js?v=7"></script>
 <script src="sync.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

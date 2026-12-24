@@ -146,6 +146,33 @@ const OCR = {
     }
     return new Promise(r => c.toBlob(r, "image/png"));
   },
+  // 12/24, Tom's MDX: from farther back or a little blurry, the miles came out as nothing. This cuts out the part inside
+  // the camera's box, makes it `wide` across, and with crisp brings the edges back.
+  async zoomIn(blob, area, wide, crisp) {
+    const img = await createImageBitmap(blob), W = area ? area.w : img.width, H = area ? area.h : img.height;
+    const x = W * 0.1, y = H * 0.39, w = W * 0.8, h = H * 0.22, c = document.createElement("canvas");
+    c.width = wide; c.height = Math.round(h * wide / w);
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.imageSmoothingQuality = "high";
+    if (!crisp || wide > 1000) g.filter = `blur(${crisp ? 1 : 1.5}px)`;
+    g.drawImage(img, x, y, w, h, 0, 0, c.width, c.height);
+    g.filter = "none";
+    const gray = (a, i) => (a[i] * 77 + a[i + 1] * 150 + a[i + 2] * 29) >> 8, clamp = v => Math.max(0, Math.min(255, v));
+    const d = g.getImageData(0, 0, c.width, c.height), a = d.data, n = a.length / 4, Y = new Uint8ClampedArray(n), count = new Uint32Array(256);
+    let soft = null;
+    if (crisp) {
+      const c2 = document.createElement("canvas"); c2.width = c.width; c2.height = c.height;
+      const g2 = c2.getContext("2d", { willReadFrequently: true });
+      g2.filter = `blur(${wide / 160}px)`; g2.drawImage(c, 0, 0);
+      soft = g2.getImageData(0, 0, c.width, c.height).data;
+    }
+    for (let i = 0; i < n; i++) { const v = gray(a, i * 4); Y[i] = soft ? clamp(v + 2 * (v - gray(soft, i * 4))) : v; count[Y[i]]++; }
+    const at = part => { let sum = 0; for (let v = 0; v < 256; v++) { sum += count[v]; if (sum > n * part) return v; } return 255; };
+    const lo = at(0.001), hi = Math.max(lo + 1, at(0.995)), flip = at(0.5) < (lo + hi) / 2;
+    for (let i = 0; i < n; i++) { const v = clamp((Y[i] - lo) * 255 / (hi - lo)); a[i * 4] = a[i * 4 + 1] = a[i * 4 + 2] = flip ? 255 - v : v; }
+    g.putImageData(d, 0, 0);
+    return new Promise(done => c.toBlob(done, "image/png"));
+  },
   // good(text) = this reading settles it. If not, it tries the sharpened picture before giving up.
   async read(photoOrBlob, whitelist, good) {
     const limit = (ms) => new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms));
@@ -163,7 +190,12 @@ const OCR = {
       };
       let hit = await once("11", blob, area ? { rectangle: { left: 0, top: 0, width: area.w, height: area.h } } : {});
       if (!hit && good) {
-        const stopAt = Date.now() + 15000, clear = await this.sharpen(blob, area);
+        const stopAt = Date.now() + 15000;
+        for (const [mode, wide, crisp] of [["11", 800, true], ["6", 1200, true], ["11", 1600, false]]) {
+          if (hit || Date.now() > stopAt) break;
+          hit = await once(mode, await this.zoomIn(blob, area, wide, crisp));
+        }
+        const clear = hit ? null : await this.sharpen(blob, area);
         for (const [mode, pic] of [["6", { plain: true }], ["11"], ["6"], ["11", { middle: true }]]) {
           if (hit || Date.now() > stopAt) break; // nobody should stand there waiting
           hit = await once(mode, pic ? await this.sharpen(blob, area, pic) : clear);
@@ -342,6 +374,8 @@ const Cam = {
       let taken = 0;
       const lbl = $("camLbl"), cnt = $("camCount"), done = $("camDone");
       lbl.textContent = KINDS[kind].name;
+      const aim = { odo_start: "Put the miles in this box", odo_end: "Put the miles in this box", vin: "Put the VIN in this box" }[kind];
+      $("camAim").style.display = aim ? "block" : "none"; $("camAimTxt").textContent = aim || "";
       const upd = () => {
         cnt.textContent = taken ? `${taken} taken` : "Tap anywhere to take it";
         done.style.opacity = taken >= min ? "1" : ".4";
@@ -436,13 +470,13 @@ async function milesWithCheck(job, kind, title, floor, floorWhy) {
     }
     busy("Reading the odometer photo…");
     const photo = await latestPhoto(job, kind);
-    const o = photo ? await OCR.read(photo, DIGITS, t => C.odometerCheck(t, typed, true).result === "match") : { ok: false, text: "" };
+    const o = photo ? await OCR.read(photo, DIGITS, C.milesMatcher(typed)) : { ok: false, text: "" };
     unbusy();
     const c = C.odometerCheck(o.text, typed, o.ok);
     if (c.result === "match") return { miles: typed, check: "verified" };
     if (c.result === "unread") return { miles: typed, check: "unread" };
     const r = c.result === "nodigits"
-      ? await pop({ title: "That doesn't look like an odometer", text: "We couldn't find any numbers in the photo. Retake it with the odometer filling the screen.",
+      ? await pop({ title: "We couldn't read the miles", text: "Retake it with the miles inside the box on the screen. Hold still until the numbers look sharp.",
           buttons: [{ text: "Retake the photo", cls: "gold", value: "retake" }, { text: "Keep it (marked not verified)", cls: "ghost", value: "keep" }] })
       : await pop({ title: "Check the miles", text: `The photo reads ${c.seen.map(esc).join(", ")}.<br>You typed ${esc(typed)}.`,
           buttons: [{ text: "Fix the miles", cls: "gold", value: "fix" }, { text: "Retake the photo", cls: "ghost", value: "retake" }, { text: "Keep it (marked not verified)", cls: "ghost", value: "keep" }] });
@@ -465,7 +499,7 @@ async function vinWithCheck(job) {
     const r = c.result === "other"
       ? await pop({ title: "That VIN doesn't match", text: `The photo shows ${c.seen.map(esc).join(", ")}.<br>Your vehicle is ${esc(job.vin)}.`,
           buttons: [{ text: "Retake the photo", cls: "gold", value: "retake" }, { text: "Keep it (marked not verified)", cls: "ghost", value: "keep" }] })
-      : await pop({ title: "Couldn't read the VIN", text: "Get close so the VIN fills the screen, and avoid glare.",
+      : await pop({ title: "Couldn't read the VIN", text: "Retake it with the VIN inside the box on the screen. Hold still, and avoid glare.",
           buttons: [{ text: "Retake the photo", cls: "gold", value: "retake" }, { text: "Keep it (marked not verified)", cls: "ghost", value: "keep" }] });
     if (r.value === "retake") { await retake(job, "vin"); continue; }
     return "notverified";
@@ -486,7 +520,7 @@ async function checkLater() {
         const photo = await latestPhoto(job, kind);
         if (!photo) continue;
         const look = t => kind === "vin" ? C.vinCheck(t, job.vin, true) : C.odometerCheck(t, job[value], true);
-        const o = await OCR.read(photo, kind === "vin" ? VIN_CHARS : DIGITS, t => look(t).result === "match");
+        const o = await OCR.read(photo, kind === "vin" ? VIN_CHARS : DIGITS, kind === "vin" ? t => look(t).result === "match" : C.milesMatcher(job[value]));
         if (!o.ok) return; // still no signal
         const fresh = await DB.get("jobs", job.id);
         if (!fresh || fresh[field] !== "unread") continue;

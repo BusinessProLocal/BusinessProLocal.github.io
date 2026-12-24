@@ -86,3 +86,26 @@ test("odometer: split digits on one line still match; a photo full of specks nev
   assert.notEqual(C.odometerCheck("3 53 5 98 7 02 21 5 2 7 5 0 07 4 2 2 24", 98702, true).result, "match");
   assert.notEqual(C.odometerCheck("80 1000 0\n5 3 1", 5310, true).result, "match");
 });
+test("odometer: a digit left off is never a match, and Tom's MDX dash reads (12/24)", () => {
+  const mdx = "2\n\n7\n\n40\n\n20\n\n62\n\n112348\n";
+  assert.equal(C.odometerCheck(mdx, 112348, true).result, "match");
+  for (const wrong of [12348, 11234, 112349, 112384, 212348, 1123]) {
+    assert.equal(C.odometerCheck(mdx, wrong, true).result, "nomatch", String(wrong));
+    assert.equal(C.odometerCheck("8 1 12348", wrong, true).result, "nomatch", String(wrong));
+  }
+  assert.equal(C.odometerCheck("8 1 12348", 112348, true).result, "match");
+  assert.equal(C.odometerCheck("62 112348", 112348, true).result, "match");
+  assert.equal(C.odometerCheck("112,348 miles", 112348, true).result, "match");
+});
+test("odometer: a later look that skips the first digit can't pass a wrong number (12/24)", () => {
+  const good = C.milesMatcher(12348);
+  assert.equal(good("62 112348"), false);
+  assert.equal(good("12348"), false);
+  assert.equal(C.milesMatcher(12348)("12,348"), true);
+  assert.equal(C.milesMatcher(112348)("62 112348"), true);
+});
+test("the camera shows an aiming box for the miles and the VIN, and the reader looks inside it (12/24)", () => {
+  const app = require("node:fs").readFileSync(require("node:path").join(__dirname, "../truewrench/app.js"), "utf8");
+  assert.match(app, /odo_start: "Put the miles in this box", odo_end: "Put the miles in this box", vin: "Put the VIN in this box"/);
+  assert.match(app, /await this\.zoomIn\(blob, area, wide, crisp\)/);
+});

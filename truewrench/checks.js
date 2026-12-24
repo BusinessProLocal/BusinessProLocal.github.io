@@ -21,11 +21,27 @@
     const seen = [...new Set(groups.filter(g => g.length >= 3))].slice(0, 4);
     if (!groups.some(g => g.length >= 3)) return { result: "nodigits", seen: [] };
     if (!typed) return { result: "nomatch", seen };
-    // digits split apart on one line still count ("98 7 02"), but a page of specks can't add up to anything
-    const lines = text.split(/\n+/).map(l => l.replace(/\D/g, "").replace(/^0+/, ""));
-    const hit = groups.some(g => g === typed || g.replace(/^0+/, "") === typed) ||
-      (typed.length >= 4 && lines.some(l => l === typed || (typed.length >= 5 && l.length <= typed.length + 5 && l.includes(typed))));
+    // Digits split apart on one line still count ("98 7 02"), but the number has to be whole:
+    // 12,348 typed for 112,348 on the dash is not a match (12/24).
+    const bare = x => x.replace(/^0+(?=\d)/, ""), want = bare(typed);
+    const hit = text.split(/\n+/).some(line => {
+      const bits = line.replace(/(\d)[,.](?=\d{3}(?!\d))/g, "$1").split(/[^\d]+/).filter(Boolean);
+      const few = bits.join("").length <= typed.length + 5; // a line full of specks can't be pieced together into a number
+      // a lone digit just before a 5-digit number is probably its first digit read apart ("1 12348")
+      return bits.some((_, i) => { if (typed.length < 6 && i && /^[1-9]$/.test(bits[i - 1])) return false; let run = ""; for (let k = i; k < bits.length && run.length < typed.length && (k === i || few); k++) { run += bits[k]; if (bare(run) === want) return true; } return false; });
+    });
     return { result: hit ? "match" : "nomatch", seen };
+  }
+
+  // The reader looks several times. If any look saw the same number with one more digit in front (112,348 when
+  // 12,348 was typed), a later look that skipped that digit can't pass it.
+  function milesMatcher(typedMiles) {
+    const typed = String(typedMiles == null ? "" : typedMiles).replace(/\D/g, "");
+    let longer = false;
+    return text => {
+      if (typed.length === 5 && new RegExp(`(^|\\D)[1-9]${typed}(?!\\d)`).test(String(text || "").replace(/(\d)[,.](?=\d{3}(?!\d))/g, "$1"))) longer = true;
+      return !longer && odometerCheck(text, typed, true).result === "match";
+    };
   }
 
   // Highest miles on record for this vehicle from earlier jobs (start or finish).
@@ -131,7 +147,7 @@
     "Protective gear: safety glasses, gloves, and welding gear if you weld.",
   ];
 
-  const api = { AMAZON_TAG, SAFETY, grade, bigJump, odometerCheck, lastKnownMiles, keyOf, vinCheckDigitOk, findVins, vinCheck, amazonLink, toolsUsedBefore };
+  const api = { AMAZON_TAG, SAFETY, grade, bigJump, odometerCheck, milesMatcher, lastKnownMiles, keyOf, vinCheckDigitOk, findVins, vinCheck, amazonLink, toolsUsedBefore };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.TWChecks = api;
 })(typeof self !== "undefined" ? self : this);
