@@ -56,6 +56,13 @@ test("the offline copy holds every file the page loads, and every one is there",
 test("with no signal, only the page itself falls back to the app page (never a script or a photo reader file)", () => {
   assert.match(read("sw.js"), /mode === "navigate" \? caches\.match\("index\.html"\) : Response\.error\(\)/);
 });
+test("the location is never on a photo, a video, a screen or a shared record (12/24, Tom)", () => {
+  const app = read("app.js");
+  assert.doesNotMatch(app, /GPS/);
+  assert.doesNotMatch(app.replace(/Cam\.geo = \{[^}]*\}/, ""), /\.lat|\.lng/);
+  assert.equal((app.match(/geo: this\.geo, clean: true/g) || []).length, 2, "every new photo and video is marked clean");
+  assert.match(app, /p\.clean \? img\.height/);
+});
 test("no black and gold left: gold is only the Gold record badge", () => {
   const all = read("index.html") + read("app.js") + read("manifest.json");
   assert.equal((all.match(/d4af37/gi) || []).length, 1);
