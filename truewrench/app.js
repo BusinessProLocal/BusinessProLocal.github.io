@@ -1,4 +1,5 @@
-// TrueWrench v7 — proof of DIY car work.
+// TrueWrench v8 — proof of DIY car work.
+// v8 (12/24, Tom): online records. Sign in with your email and every job saves to your own private account (sync.js).
 // v7 (12/24, Tom): the location is never on a photo, a video or anything shared (most jobs are in somebody's driveway).
 // v6 (12/24, Tom): red, white and blue skin, logo, vehicle photo, gauges, recent jobs with their photos.
 // v5 (12/24, Tom): pick the job from a list, work time read off the photo stamps, backup and restore.
@@ -7,7 +8,7 @@
 // tools used per job with buy links, and a service record to share when selling the car.
 // Photos come ONLY from the in-app camera (no gallery, no uploads).
 // Every photo is stamped with date/time and fingerprinted (SHA-256).
-// Everything is saved on this phone (IndexedDB) and works offline.
+// Everything is saved on this phone (IndexedDB) and works offline. Online records are a second copy.
 
 const KINDS = {
   odo_start: { name: "Starting odometer", need: true },
@@ -49,9 +50,9 @@ const DB = {
       t.onerror = () => rej(t.error);
     });
   },
-  put(store, v) { return DB.tx(store, "readwrite", s => s.put(v)); },
+  async put(store, v) { const out = await DB.tx(store, "readwrite", s => s.put(v)); Sync.touched(); return out; },
   get(store, id) { return DB.tx(store, "readonly", s => s.get(id)); },
-  del(store, id) { return DB.tx(store, "readwrite", s => s.delete(id)); },
+  async del(store, id) { const out = await DB.tx(store, "readwrite", s => s.delete(id)); Sync.touched(); return out; },
   all(store) { return DB.tx(store, "readonly", s => s.getAll()); },
   photosFor(jobId) { return DB.tx("photos", "readonly", s => s.index("jobId").getAll(jobId)); },
 };
@@ -328,11 +329,18 @@ const Cam = {
   },
 };
 
+// ---------------- online records ----------------
+const API = "https://business-pro-local.onrender.com/api/truewrench";
+const Sync = window.TWSync.create({ api: API, DB, sha256,
+  vehicle: { get: () => vehicle(), set: v => localStorage.setItem("tw_vehicle", JSON.stringify(v)) },
+  onChange: () => App.onlineChanged() });
+
 // ---------------- helpers ----------------
 function vehicle() { try { return JSON.parse(localStorage.getItem("tw_vehicle") || "null"); } catch (e) { return null; } }
 
 function status(job, photos) {
-  const n = k => photos.filter(p => p.kind === k).length;
+  // photos and videos that stayed on another phone still count: their details came over with the job
+  const n = k => photos.concat(job.away || []).filter(p => p.kind === k).length;
   const missing = ORDER.filter(k => needed(job, k) && !n(k));
   const total = ORDER.filter(k => needed(job, k)).length;
   const days = Math.floor(((job.closedAt || Date.now()) - job.startedAt) / DAY) + 1;
@@ -478,7 +486,7 @@ const App = {
         const stills = ph.filter(p => p.kind !== "video");
         shots += stills.length;
         if (s.gold) gold++;
-        rows.push({ j, s, span: J.spanText(J.workSpan(ph)), thumb: stills.find(p => p.kind === "after") || stills.find(p => p.kind === "before") || stills[0] });
+        rows.push({ j, s, span: J.spanText(J.workSpan(ph.concat(j.away || []))), thumb: stills.find(p => p.kind === "after") || stills.find(p => p.kind === "before") || stills[0] });
       }
       const done = jobs.filter(j => j.closedAt).length;
       const gauge = (n, label) => {
@@ -496,15 +504,125 @@ const App = {
       h += `<h2 class="head">How it works</h2>` + [["Take a before photo", "It's stamped with the date and time."], ["Do the work", "Add your parts, tools and receipts."], ["Take an after photo", "Finish the job and your record is locked."]]
         .map(([t, s], i) => `<div class="step"><i>${i + 1}</i><div><b>${t}</b><small>${s}</small></div></div>`).join("");
     }
-    const lastBackup = Number(localStorage.getItem("tw_backup") || 0);
-    const behind = jobs.filter(j => (j.closedAt || j.startedAt) > lastBackup).length;
-    // 12/24 (Tom): a brand-new user has nothing to back up, so it's only a small link until there are jobs
-    if (jobs.length) h += `<div class="card"><h2>Save a copy of your records</h2>
-      <p class="note">${behind ? `<span style="color:var(--warn)">${lastBackup ? `${behind} job${behind > 1 ? "s" : ""} not saved since ${fmtDate(lastBackup)}.` : "No copy saved yet."}</span> Your records are only on this phone.` : `Copy saved ${fmtDate(lastBackup)}.`}</p>
-      <button class="btn ghost" onclick="App.backup()">Save a copy</button></div>`;
-    h += `<button class="link" onclick="App.restore()">Got a new phone? Bring your records over.</button>`;
+    h += `<div id="online">${await this.onlineCard(jobs)}</div>`;
+    if (!Sync.on()) h += `<button class="link" onclick="App.newPhone()">Got a new phone? Bring your records over.</button>`;
     $("main").innerHTML = h;
     scrollTo(0, 0);
+    Sync.soon(1500);
+  },
+
+  // ---- online records (12/24, Tom) ----
+  async onlineCard(jobs) {
+    const lastBackup = Number(localStorage.getItem("tw_backup") || 0);
+    const behind = jobs.filter(j => (j.closedAt || j.startedAt) > lastBackup).length;
+    if (Sync.on()) {
+      const [cls, line] = await this.onlineLine(jobs);
+      return `<div class="card"><h2>Online records</h2><p class="note ${cls}" role="status">${line}</p>
+        ${Sync.S.problem === "signin" ? `<button class="btn gold" onclick="App.signIn()">Sign in again</button>` : ""}
+        <button class="btn ghost" onclick="App.account()">My account</button></div>`;
+    }
+    if (Sync.S.ready) return `<div class="card"><h2>Keep your records online</h2>
+      <p class="note">${jobs.length ? `<span class="warnline">Your records are only on this phone.</span> ` : ""}Lose the phone, keep the proof. Sign in with your email and every job saves to your own private account.</p>
+      <button class="btn ghost" onclick="App.signIn()">Turn on online records</button>
+      ${jobs.length ? `<button class="link" onclick="App.backup()">Or save a copy to a file</button>` : ""}</div>`;
+    // 12/24 (Tom): a brand-new user has nothing to back up, so nothing shows until there are jobs
+    return jobs.length ? `<div class="card"><h2>Save a copy of your records</h2>
+      <p class="note">${behind ? `<span class="warnline">${lastBackup ? `${behind} job${behind > 1 ? "s" : ""} not saved since ${fmtDate(lastBackup)}.` : "No copy saved yet."}</span> Your records are only on this phone.` : `Copy saved ${fmtDate(lastBackup)}.`}</p>
+      <button class="btn ghost" onclick="App.backup()">Save a copy</button></div>` : "";
+  },
+  async onlineLine(jobs) {
+    const S = Sync.S;
+    if (S.problem === "signin") return ["warnline", "You've been signed out, so new jobs aren't saving online."];
+    if (S.busy) return ["", S.left > 1 ? `Saving online. ${S.left} jobs to check.` : "Saving online."];
+    let not = 0;
+    for (const j of jobs) if (!(await Sync.isSaved(j))) not++;
+    if (S.problem === "offline") return ["", not ? `No signal. ${not} job${not > 1 ? "s" : ""} will save online when it's back.` : "No signal right now. Everything was already saved online."];
+    if (S.problem) return ["warnline", esc(S.problem)];
+    return not ? ["", `${not} job${not > 1 ? "s" : ""} waiting to save online.`] : ["okline", jobs.length ? "&#10003; Every job is saved online." : "&#10003; It's on. Your jobs will save here as you do them."];
+  },
+  drawing: 0,
+  async onlineChanged() {
+    // jobs came down from the account: show them, but never yank somebody out of what they're doing
+    if (!Sync.S.busy && Sync.S.brought && this.screen === "home" && $("pop").style.display !== "flex") { Sync.S.brought = 0; return this.home(); }
+    const turn = ++this.drawing, spot = $("online");
+    if (!spot) return;
+    const html = this.screen === "account" ? await this.accountCard(await DB.all("jobs")) : await this.onlineCard(await DB.all("jobs"));
+    if (turn === this.drawing && $("online") === spot) spot.innerHTML = html;
+  },
+
+  async signIn() {
+    const jobs = await DB.all("jobs"), was = localStorage.getItem("tw_email") || "";
+    let email = was, note = "We'll email you a 6-digit code. No password to remember.<br><br>Your records are private. Videos and your location stay on this phone.";
+    while (true) {
+      const a = await pop({ title: "Your email", text: note, input: { type: "email", mode: "email", placeholder: "you@example.com", value: email },
+        buttons: [{ text: "Email me a code", cls: "gold", value: true }, { text: "Cancel", cls: "ghost", value: false }] });
+      if (!a.value) return false;
+      email = a.input.toLowerCase();
+      if (!email) continue;
+      if (was && was !== email && jobs.length) {
+        const ok = await pop({ title: "Different email", text: `The ${jobs.length} job${jobs.length > 1 ? "s" : ""} on this phone will be added to <b>${esc(email)}</b>.<br><br>Last time it was ${esc(was)}.`,
+          buttons: [{ text: "Use a different email", cls: "gold", value: false }, { text: "Yes, add them", cls: "ghost", value: true }] });
+        if (!ok.value) continue;
+      }
+      busy("Sending your code…");
+      try { await Sync.askCode(email); } catch (e) { unbusy(); note = `<span class="warnline">${esc(e.message)}</span>`; continue; }
+      unbusy();
+      let line = `We sent it to <b>${esc(email)}</b>. If you don't see it, check your spam folder.`;
+      while (true) {
+        const c = await pop({ title: "Type the code", text: line, input: { type: "text", mode: "numeric", placeholder: "6-digit code" },
+          buttons: [{ text: "Sign in", cls: "gold", value: "go" }, { text: "Send a new code", cls: "ghost", value: "again" }, { text: "Cancel", cls: "ghost", value: false }] });
+        if (!c.value) return false;
+        if (c.value === "again") { note = "We'll send a new code."; break; }
+        busy("Signing in…");
+        try {
+          const r = await Sync.verify(email, c.input);
+          unbusy();
+          localStorage.setItem("tw_email", r.email);
+          Sync.begin(r);
+          this.home();
+          return true;
+        } catch (e) { unbusy(); line = `<span class="warnline">${esc(e.message)}</span>`; }
+      }
+    }
+  },
+  async newPhone() {
+    if (!Sync.S.ready) return this.restore();
+    const r = await pop({ title: "Bring your records over", text: "If you turned on online records, just sign in with the same email.",
+      buttons: [{ text: "Sign in", cls: "gold", value: "in" }, { text: "Use a saved copy (file)", cls: "ghost", value: "file" }, { text: "Cancel", cls: "ghost", value: false }] });
+    if (r.value === "in") return this.signIn();
+    if (r.value === "file") return this.restore();
+  },
+  async accountCard(jobs) {
+    const s = Sync.state(); if (!s) return "";
+    const [cls, line] = await this.onlineLine(jobs);
+    return `<h2>Online records</h2><p style="margin:0 0 8px;overflow-wrap:anywhere"><b>${esc(s.email)}</b></p><p class="note ${cls}" role="status">${line}</p>`;
+  },
+  async account() {
+    if (!Sync.on()) return this.home();
+    this.go("account");
+    $("main").innerHTML = `<div class="card" id="online">${await this.accountCard(await DB.all("jobs"))}</div>
+      <div class="card"><h2>What gets saved</h2><p class="note" style="margin:0">Your vehicle, your jobs and your photos. Only you can see them. Videos and your location stay on this phone.</p></div>
+      <button class="btn gold" onclick="Sync.now()">Save now</button>
+      <button class="btn ghost" onclick="App.backup()">Save a copy to a file</button>
+      <button class="btn ghost" onclick="App.signOut()">Sign out</button>
+      <button class="btn danger" onclick="App.deleteOnline()">Delete my online records</button>`;
+    scrollTo(0, 0);
+  },
+  async signOut() {
+    const r = await pop({ title: "Sign out?", text: "Your records stay on this phone and online. New jobs won't save online until you sign back in.",
+      buttons: [{ text: "Sign out", cls: "gold", value: true }, { text: "Stay signed in", cls: "ghost", value: false }] });
+    if (!r.value) return;
+    await Sync.signOut();
+    this.home();
+  },
+  async deleteOnline() {
+    const r = await pop({ title: "Delete your online records?", text: "Everything you saved online is erased and your account is closed. This can't be undone.<br><br>What's on this phone stays on this phone.",
+      buttons: [{ text: "Keep them", cls: "gold", value: false }, { text: "Delete everything online", cls: "danger", value: true }] });
+    if (!r.value) return;
+    busy("Deleting…");
+    try { await Sync.deleteAccount(); unbusy(); await pop({ title: "Deleted", text: "Nothing of yours is online anymore." }); }
+    catch (e) { unbusy(); await pop({ title: "Not deleted yet", text: esc(e.message) }); return; }
+    this.home();
   },
 
   // 12/24: one file with every job, photo and video, to keep somewhere other than this phone.
@@ -633,7 +751,7 @@ const App = {
     this.go("pick");
     const last = {};
     for (const j of (await DB.all("jobs")).filter(x => x.closedAt).sort((a, b) => a.closedAt - b.closedAt)) {
-      const span = J.workSpan(await DB.photosFor(j.id));
+      const span = J.workSpan((await DB.photosFor(j.id)).concat(j.away || []));
       if (span) last[J.clean(j.title)] = span;
     }
     $("main").innerHTML = `<div class="card"><h2>What are you doing?</h2>
@@ -694,6 +812,7 @@ const App = {
   },
 
   async wipe(id) {
+    Sync.deleted(id);
     for (const p of await DB.photosFor(id)) await DB.del("photos", p.id);
     await DB.del("jobs", id);
   },
@@ -703,7 +822,7 @@ const App = {
     const j = await DB.get("jobs", id);
     if (!j) return this.home();
     const photos = (await DB.photosFor(id)).sort((a, b) => a.takenAt - b.takenAt);
-    const s = status(j, photos), span = J.spanText(J.workSpan(photos));
+    const s = status(j, photos), span = J.spanText(J.workSpan(photos.concat(j.away || [])));
     const open = !j.closedAt;
     let h = `<div class="card"><h2>${esc(j.title)}</h2>
       <div class="note">${esc(j.vehicle)}${j.vin ? " · VIN " + esc(j.vin) : ""}</div>
@@ -717,6 +836,7 @@ const App = {
       ${span ? `<div class="note" style="margin-top:6px">Before to after photos: ${span}</div>` : ""}
       <div class="checks">${checkLine("Starting miles", j.startCheck)}${checkLine("Ending miles", j.endCheck)}${checkLine("VIN plate", j.vinCheck)}
       ${j.safetySeenAt ? `<div class="chk ok">✓ Safety suggestions seen ${fmt(j.safetySeenAt)}</div>` : ""}
+      ${Sync.on() ? (await Sync.isSaved(j) ? `<div class="chk ok">✓ Saved online ${fmt(Sync.savedAt(id))}</div>` : `<div class="chk dim">– Not saved online yet</div>`) : ""}
       ${j.restoredAt ? `<div class="chk dim">– Brought in from a backup ${fmtDate(j.restoredAt)}, fingerprints matched</div>` : ""}</div>
     </div>
     <a class="btn yt" href="${howToUrl(j)}" target="_blank" rel="noopener">&#9654; Watch how-to videos</a>
@@ -728,10 +848,12 @@ const App = {
       <button class="btn ghost" onclick="App.addVideo('${id}')">&#9679; Record job video</button>
       <button class="btn ghost" onclick="App.add('${id}','before')">+ More before photos</button>`;
     for (const k of ORDER) {
-      const list = photos.filter(p => p.kind === k);
+      const away = (j.away || []).filter(p => p.kind === k);
+      const list = photos.concat(away).filter(p => p.kind === k);
       const tag = needed(j, k) ? (list.length ? `<span class="have">✓ done</span>` : `<span class="need">needed</span>`) : `<span class="have">${list.length ? "✓ bonus" : "bonus"}</span>`;
       h += `<div class="card sec"><h3>${KINDS[k].name} ${tag}</h3>`;
-      h += list.length ? `<div class="grid">${list.map(p => p.kind === "video"
+      h += list.length ? `<div class="grid">${list.map(p => away.includes(p)
+          ? `<div class="vtile" style="cursor:default"><small style="padding:4px">${fmt(p.takenAt)}<br>On the phone that took it</small></div>` : p.kind === "video"
           ? `<div class="vtile" onclick="App.view('${p.id}')"><span>&#9654;</span><small>${mmss(p.secs || 0)}</small></div>`
           : `<img src="${this.url(p.blob)}" onclick="App.view('${p.id}')" alt="">`).join("")}</div>`
         : `<div class="empty">${k === "video" ? "Optional. Record the job in the app: stamped, fingerprinted and locked to this job. Videos also make it a Gold record."
@@ -818,7 +940,7 @@ const App = {
         <div class="t">${esc(j.title)}</div>
         <div class="m">${fmtDate(j.startedAt)} · ${miles(j.startMiles)}${j.endMiles != null ? " → " + miles(j.endMiles) : ""}</div>
         <div class="checks">${checkLine("Miles", j.startCheck)}${checkLine("VIN plate", j.vinCheck)}</div>
-        <div class="m">${ph.filter(p => p.kind !== "video").length} photos · ${ph.filter(p => p.kind === "video").length} videos${(j.tools || []).length ? " · tools: " + esc(j.tools.join(", ")) : ""}</div>
+        <div class="m">${ph.concat(j.away || []).filter(p => p.kind !== "video").length} photos · ${ph.concat(j.away || []).filter(p => p.kind === "video").length} videos${(j.tools || []).length ? " · tools: " + esc(j.tools.join(", ")) : ""}</div>
         ${s.pill}</div>`;
     }
     $("main").innerHTML = h;
@@ -850,11 +972,11 @@ const App = {
       body += `<section><h2>${esc(j.title)}</h2>
         <p>${fmt(j.startedAt)} to ${fmt(j.closedAt)}<br>Miles: ${miles(j.startMiles)} → ${miles(j.endMiles)}
         ${j.startCheck ? `<br>Starting miles: ${plain[j.startCheck] || ""}` : ""}${j.endCheck ? `<br>Ending miles: ${plain[j.endCheck] || ""}` : ""}
-        ${J.workSpan(ph) ? `<br>Before to after photos: ${J.spanText(J.workSpan(ph))}` : ""}${j.restoredAt ? `<br>Brought in from a backup ${fmtDate(j.restoredAt)}; every photo matched its fingerprint` : ""}
+        ${J.workSpan(ph.concat(j.away || [])) ? `<br>Before to after photos: ${J.spanText(J.workSpan(ph.concat(j.away || [])))}` : ""}${j.restoredAt ? `<br>Brought in from a backup ${fmtDate(j.restoredAt)}; every photo matched its fingerprint` : ""}
         ${j.vinCheck ? `<br>VIN plate: ${plain[j.vinCheck] || ""}` : ""}${j.safetySeenAt ? `<br>Safety suggestions seen ${fmt(j.safetySeenAt)}` : ""}
         ${(j.tools || []).length ? `<br>Tools: ${esc(j.tools.join(", "))}` : ""}${j.notes ? `<br>Notes: ${esc(j.notes)}` : ""}</p>
         <div class="g">${imgs}</div>
-        <details><summary>Fingerprints (${ph.length})</summary><p class="fp">${ph.map(p => `${esc(KINDS[p.kind].name)} ${fmt(p.takenAt)}: ${esc(p.hash || "")}`).join("<br>")}</p></details>
+        <details><summary>Fingerprints (${ph.length + (j.away || []).length})</summary><p class="fp">${ph.concat(j.away || []).map(p => `${esc(KINDS[p.kind].name)} ${fmt(p.takenAt)}: ${esc(p.hash || "")}`).join("<br>")}</p></details>
       </section>`;
     }
     const logo = await fetch("logo-word.png?v=1").then(r => r.blob()).then(b => new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(b); })).catch(() => "");
@@ -919,7 +1041,7 @@ ${body}</main></body></html>`;
   },
 
   async remove(id) {
-    const r = await pop({ title: "Delete this job?", text: "All its photos are deleted too. This can't be undone.",
+    const r = await pop({ title: "Delete this job?", text: `All its photos are deleted too${Sync.on() ? ", here and online" : ""}. This can't be undone.`,
       buttons: [{ text: "Delete", cls: "danger", value: true }, { text: "Keep it", cls: "gold", value: false }] });
     if (!r.value) return;
     await this.wipe(id);
@@ -951,4 +1073,13 @@ ${body}</main></body></html>`;
   try { await DB.open(); } catch (e) { $("main").innerHTML = `<p>Storage is blocked on this browser. Turn off private/incognito mode.</p>`; return; }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   App.home();
+  Sync.check();
+  addEventListener("online", () => { Sync.check(); Sync.soon(500); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) Sync.soon(1500); });
+  // 12/24 (Tom): let him know when somebody puts the app on a phone. Sends one made-up number, nothing about the person.
+  if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) {
+    let id = localStorage.getItem("tw_phone");
+    if (!id) localStorage.setItem("tw_phone", id = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join(""));
+    if (!localStorage.getItem("tw_counted")) Sync.call("/opened", { method: "POST", body: { id } }).then(() => localStorage.setItem("tw_counted", "1")).catch(() => {});
+  }
 })();
