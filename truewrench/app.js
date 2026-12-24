@@ -1,4 +1,6 @@
-// OwnFix v9 — proof of DIY car work.
+// OwnFix v10 — proof of DIY car work.
+// v10 (12/24, Tom): badges mean the miles and VIN matched, big picture button where the thumb is (or tap anywhere),
+// miles that jump too far get questioned, receipt reminder, part numbers.
 // v8 (12/24, Tom): online records. Sign in with your email and every job saves to your own private account (sync.js).
 // v7 (12/24, Tom): the location is never on a photo, a video or anything shared (most jobs are in somebody's driveway).
 // v6 (12/24, Tom): red, white and blue skin, logo, vehicle photo, gauges, recent jobs with their photos.
@@ -16,7 +18,7 @@ const KINDS = {
   before:    { name: "Before photos",     need: true },
   during:    { name: "During photos",     need: false },
   video:     { name: "Job videos",        need: false },
-  receipt:   { name: "Parts receipts",    need: true },
+  receipt:   { name: "Parts receipts",    need: false },
   after:     { name: "After photos",      need: true },
   odo_end:   { name: "Ending odometer",   need: true },
 };
@@ -123,18 +125,52 @@ const OCR = {
     return this.loading;
   },
   failedAt: 0,
-  async read(photoOrBlob, whitelist) {
+  // Dash numbers are often bright on black, dim, or small. Gray it, stretch the contrast, dark numbers on white.
+  // middle: just the middle half, twice as big, for small numbers. plain: only leaves the stamp off the bottom.
+  async sharpen(blob, area, { middle = false, plain = false } = {}) {
+    const img = await createImageBitmap(blob), w0 = area ? area.w : img.width, full = area ? area.h : img.height;
+    const top = middle ? Math.round(full / 4) : 0, h0 = middle ? Math.round(full / 2) : full;
+    const k = Math.min(2, 1800 / Math.max(w0, h0)), c = document.createElement("canvas");
+    c.width = Math.round(w0 * k); c.height = Math.round(h0 * k);
+    const g = c.getContext("2d", { willReadFrequently: true });
+    if (!plain) g.filter = "blur(1.5px)"; // a dark photo is full of specks that look like numbers
+    g.drawImage(img, 0, top, w0, h0, 0, 0, c.width, c.height);
+    g.filter = "none";
+    if (!plain) {
+      const d = g.getImageData(0, 0, c.width, c.height), a = d.data, count = new Uint32Array(256), n = a.length / 4;
+      for (let i = 0; i < a.length; i += 4) { const y = (a[i] * 77 + a[i + 1] * 150 + a[i + 2] * 29) >> 8; a[i] = y; count[y]++; }
+      const at = part => { let sum = 0; for (let v = 0; v < 256; v++) { sum += count[v]; if (sum > n * part) return v; } return 255; };
+      const lo = at(0.001), hi = Math.max(lo + 1, at(0.999)), flip = at(0.5) < (lo + hi) / 2; // mostly dark = light numbers, so turn it over
+      for (let i = 0; i < a.length; i += 4) { let v = Math.max(0, Math.min(255, (a[i] - lo) * 255 / (hi - lo))); if (flip) v = 255 - v; a[i] = a[i + 1] = a[i + 2] = v; }
+      g.putImageData(d, 0, 0);
+    }
+    return new Promise(r => c.toBlob(r, "image/png"));
+  },
+  // good(text) = this reading settles it. If not, it tries the sharpened picture before giving up.
+  async read(photoOrBlob, whitelist, good) {
     const limit = (ms) => new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms));
     // No signal in the garage: don't keep everyone waiting on every photo. Try again after 5 minutes.
     if (!this.worker && Date.now() - this.failedAt < 300000) return { ok: false, text: "" };
+    const blob = photoOrBlob.blob || photoOrBlob, area = photoOrBlob.area;
+    let best = null;
     try {
       const w = await Promise.race([this.load(), limit(15000)]).catch(e => { this.failedAt = Date.now(); throw e; });
-      await w.setParameters({ tessedit_char_whitelist: whitelist, tessedit_pageseg_mode: "11" });
-      const blob = photoOrBlob.blob || photoOrBlob;
-      const opts = photoOrBlob.area ? { rectangle: { left: 0, top: 0, width: photoOrBlob.area.w, height: photoOrBlob.area.h } } : {};
-      const r = await Promise.race([w.recognize(blob, opts), limit(30000)]);
-      return { ok: true, text: (r && r.data && r.data.text) || "" };
-    } catch (e) { return { ok: false, text: "" }; }
+      const once = async (mode, pic, opts = {}) => {
+        await w.setParameters({ tessedit_char_whitelist: whitelist, tessedit_pageseg_mode: mode, classify_enable_learning: "0" });
+        const r = await Promise.race([w.recognize(pic, opts), limit(20000)]), text = (r && r.data && r.data.text) || "";
+        if (best === null || (!/\w{3}/.test(best) && /\w{3}/.test(text))) best = text;
+        return good && good(text) ? { ok: true, text } : null;
+      };
+      let hit = await once("11", blob, area ? { rectangle: { left: 0, top: 0, width: area.w, height: area.h } } : {});
+      if (!hit && good) {
+        const stopAt = Date.now() + 15000, clear = await this.sharpen(blob, area);
+        for (const [mode, pic] of [["6", { plain: true }], ["11"], ["6"], ["11", { middle: true }]]) {
+          if (hit || Date.now() > stopAt) break; // nobody should stand there waiting
+          hit = await once(mode, pic ? await this.sharpen(blob, area, pic) : clear);
+        }
+      }
+      return hit || { ok: true, text: best || "" };
+    } catch (e) { return best === null ? { ok: false, text: "" } : { ok: true, text: best }; }
   },
 };
 const DIGITS = "0123456789";
@@ -276,15 +312,15 @@ const Cam = {
         await pop({ title: "Camera blocked", text: "OwnFix needs the camera. Tap the lock icon by the web address, turn Camera on, then try again." });
         return res(null);
       }
-      $("camLbl").textContent = label; $("camCount").textContent = "Fill the screen with it, no glare";
+      $("camLbl").textContent = label; $("camCount").textContent = "Fill the screen with it, then tap anywhere";
       $("camDone").style.opacity = ".4";
       $("cam").style.display = "flex";
       const close = (b) => {
         $("cam").style.display = "none"; this.stop();
-        $("shutter").onclick = $("camDone").onclick = $("camCancel").onclick = null;
+        $("shutter").onclick = $("video").onclick = $("camDone").onclick = $("camCancel").onclick = null;
         res(b);
       };
-      $("shutter").onclick = async () => {
+      $("shutter").onclick = $("video").onclick = async () => {
         const v = $("video"), c = $("canvas");
         c.width = v.videoWidth || 1280; c.height = v.videoHeight || 720;
         c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
@@ -307,18 +343,18 @@ const Cam = {
       const lbl = $("camLbl"), cnt = $("camCount"), done = $("camDone");
       lbl.textContent = KINDS[kind].name;
       const upd = () => {
-        cnt.textContent = taken ? `${taken} taken` : (min > 0 ? `Take at least ${min}` : "Optional");
+        cnt.textContent = taken ? `${taken} taken` : "Tap anywhere to take it";
         done.style.opacity = taken >= min ? "1" : ".4";
       };
       upd();
       $("cam").style.display = "flex";
       const close = () => {
         $("cam").style.display = "none"; this.stop();
-        $("shutter").onclick = $("camDone").onclick = $("camCancel").onclick = null;
+        $("shutter").onclick = $("video").onclick = $("camDone").onclick = $("camCancel").onclick = null;
         res(taken);
       };
       let busy = false;
-      $("shutter").onclick = async () => {
+      $("shutter").onclick = $("video").onclick = async () => { // the button, or anywhere on the picture
         if (busy) return; busy = true;
         try { await this.snap(job, kind); taken++; upd(); if (taken >= max) close(); }
         finally { busy = false; }
@@ -344,12 +380,11 @@ function status(job, photos) {
   const missing = ORDER.filter(k => needed(job, k) && !n(k));
   const total = ORDER.filter(k => needed(job, k)).length;
   const days = Math.floor(((job.closedAt || Date.now()) - job.startedAt) / DAY) + 1;
-  let pill, gold = false;
-  if (!job.closedAt) pill = `<span class="pill p-open">OPEN · day ${days}${days > 7 ? " (over a week)" : " of 7"}</span>`;
-  else if (missing.length) pill = `<span class="pill p-inc">INCOMPLETE RECORD</span>`;
-  else if (n("during") || n("video")) { gold = true; pill = `<span class="pill p-gold">GOLD RECORD</span>`; }
-  else pill = `<span class="pill p-solid">SOLID RECORD</span>`;
-  return { missing, total, days, pill, gold, n };
+  const { grade, why } = C.grade(job, n, missing.map(k => KINDS[k].name));
+  const [cls, name] = { open: ["p-open", `OPEN · day ${days}${days > 7 ? " (over a week)" : " of 7"}`], incomplete: ["p-inc", "INCOMPLETE RECORD"], notverified: ["p-nv", "NOT VERIFIED"],
+    waiting: ["p-wait", "WAITING TO BE CHECKED"], solid: ["p-solid", "SOLID RECORD"], gold: ["p-gold", "GOLD RECORD"] }[grade];
+  const pill = `<span class="pill ${cls}">${name}</span>`, gold = grade === "gold";
+  return { missing, total, days, pill, gold, n, grade, name, why };
 }
 
 async function askMiles(title, min) {
@@ -371,8 +406,9 @@ async function askMiles(title, min) {
 }
 
 async function retake(job, kind) {
-  for (const p of await DB.photosFor(job.id)) if (p.kind === kind) await DB.del("photos", p.id);
-  return Cam.shoot(job, kind, { min: 1, max: 1 });
+  const old = (await DB.photosFor(job.id)).filter(p => p.kind === kind), n = await Cam.shoot(job, kind, { min: 1, max: 1 });
+  if (n) for (const p of old) await DB.del("photos", p.id); // the old one only goes once there's a new one
+  return n;
 }
 async function latestPhoto(job, kind) {
   return (await DB.photosFor(job.id)).filter(p => p.kind === kind).sort((a, b) => b.takenAt - a.takenAt)[0];
@@ -381,6 +417,8 @@ async function latestPhoto(job, kind) {
 // Miles typed + checked against the photo. Returns { miles, check } — check: verified | unread | notverified.
 // floor = miles this reading can't go below (last job on this vehicle, or this job's start).
 async function milesWithCheck(job, kind, title, floor, floorWhy) {
+  const sameJob = kind === "odo_end";
+  let sure = null; // a big jump he already said is right
   while (true) {
     const typed = await askMiles(title, null);
     if (floor != null && typed < floor) {
@@ -390,9 +428,15 @@ async function milesWithCheck(job, kind, title, floor, floorWhy) {
       if (r.value === "retake") { await retake(job, kind); continue; }
       return { miles: typed, check: "notverified" };
     }
+    if (sure !== typed && C.bigJump(floor, typed, sameJob)) {
+      const r = await pop({ title: "That's a lot of miles", text: sameJob ? `That's <b>${miles(typed - floor)}</b> during this job. Is that right?` : `That's <b>${miles(typed - floor)}</b> since your last job on this vehicle. Is that right?`,
+        buttons: [{ text: "Fix the miles", cls: "gold", value: false }, { text: "Yes, that's right", cls: "ghost", value: true }] });
+      if (!r.value) continue;
+      sure = typed;
+    }
     busy("Reading the odometer photo…");
     const photo = await latestPhoto(job, kind);
-    const o = photo ? await OCR.read(photo, DIGITS) : { ok: false, text: "" };
+    const o = photo ? await OCR.read(photo, DIGITS, t => C.odometerCheck(t, typed, true).result === "match") : { ok: false, text: "" };
     unbusy();
     const c = C.odometerCheck(o.text, typed, o.ok);
     if (c.result === "match") return { miles: typed, check: "verified" };
@@ -413,7 +457,7 @@ async function vinWithCheck(job) {
   while (true) {
     busy("Reading the VIN photo…");
     const photo = await latestPhoto(job, "vin");
-    const o = photo ? await OCR.read(photo, VIN_CHARS) : { ok: false, text: "" };
+    const o = photo ? await OCR.read(photo, VIN_CHARS, t => C.vinCheck(t, job.vin, true).result === "match") : { ok: false, text: "" };
     unbusy();
     const c = C.vinCheck(o.text, job.vin, o.ok);
     if (c.result === "match") return "verified";
@@ -426,6 +470,31 @@ async function vinWithCheck(job) {
     if (r.value === "retake") { await retake(job, "vin"); continue; }
     return "notverified";
   }
+}
+
+// Photos taken with no signal get read later. Runs from the front screen, a job at a time, and never asks anything.
+const LATER = [["startCheck", "odo_start", "startMiles"], ["endCheck", "odo_end", "endMiles"], ["vinCheck", "vin", "vin"]];
+let checkingLater = false;
+async function checkLater() {
+  if (checkingLater || navigator.onLine === false) return;
+  checkingLater = true;
+  let changed = false;
+  try {
+    for (const job of await DB.all("jobs")) {
+      for (const [field, kind, value] of LATER) {
+        if (job[field] !== "unread") continue;
+        const photo = await latestPhoto(job, kind);
+        if (!photo) continue;
+        const look = t => kind === "vin" ? C.vinCheck(t, job.vin, true) : C.odometerCheck(t, job[value], true);
+        const o = await OCR.read(photo, kind === "vin" ? VIN_CHARS : DIGITS, t => look(t).result === "match");
+        if (!o.ok) return; // still no signal
+        const fresh = await DB.get("jobs", job.id);
+        if (!fresh || fresh[field] !== "unread") continue;
+        fresh[field] = look(o.text).result === "match" ? "verified" : "notverified";
+        await DB.put("jobs", fresh); changed = true;
+      }
+    }
+  } finally { checkingLater = false; if (changed && App.screen === "home" && $("pop").style.display !== "flex") App.home(); }
 }
 
 // Looks up year/make/model from a VIN (free government decoder). Needs signal; returns "" if not.
@@ -509,6 +578,7 @@ const App = {
     $("main").innerHTML = h;
     scrollTo(0, 0);
     Sync.soon(1500);
+    setTimeout(checkLater, 1200);
   },
 
   // ---- online records (12/24, Tom) ----
@@ -827,7 +897,7 @@ const App = {
     let h = `<div class="card"><h2>${esc(j.title)}</h2>
       <div class="note">${esc(j.vehicle)}${j.vin ? " · VIN " + esc(j.vin) : ""}</div>
       <div class="note">Started ${fmt(j.startedAt)}${j.closedAt ? "<br>Finished " + fmt(j.closedAt) + ` · ${s.days} day${s.days > 1 ? "s" : ""}` : ""}</div>
-      ${s.pill}
+      ${s.pill}${s.why.map(w => `<div class="note" style="margin-top:4px">${esc(w)}</div>`).join("")}
       <div class="row2" style="margin-top:12px">
         <div><div class="note">Start</div><div class="odo">${miles(j.startMiles)}</div></div>
         <div><div class="note">Finish</div><div class="odo">${miles(j.endMiles)}</div></div>
@@ -841,6 +911,9 @@ const App = {
     </div>
     <a class="btn yt" href="${howToUrl(j)}" target="_blank" rel="noopener">&#9654; Watch how-to videos</a>
     <div class="note" style="margin:-4px 0 12px">YouTube videos for ${esc(j.vehicle)}: ${esc(j.title)}</div>`;
+    // still open = still fixable
+    if (open && j.startCheck === "notverified") h += `<button class="btn ghost" onclick="App.fixCheck('${id}','odo_start')">Fix the starting miles</button>`;
+    if (open && j.vin && (j.vinCheck === "notverified" || !photos.some(p => p.kind === "vin"))) h += `<button class="btn ghost" onclick="App.fixCheck('${id}','vin')">Take the VIN photo again</button>`;
     if (open) h += `<div class="row2">
         <button class="btn ghost" onclick="App.add('${id}','receipt')">+ Receipt</button>
         <button class="btn ghost" onclick="App.add('${id}','during')">+ During photo</button>
@@ -856,9 +929,12 @@ const App = {
           ? `<div class="vtile" style="cursor:default"><small style="padding:4px">${fmt(p.takenAt)}<br>On the phone that took it</small></div>` : p.kind === "video"
           ? `<div class="vtile" onclick="App.view('${p.id}')"><span>&#9654;</span><small>${mmss(p.secs || 0)}</small></div>`
           : `<img src="${this.url(p.blob)}" onclick="App.view('${p.id}')" alt="">`).join("")}</div>`
-        : `<div class="empty">${k === "video" ? "Optional. Record the job in the app: stamped, fingerprinted and locked to this job. Videos also make it a Gold record."
-          : k === "during" ? "Optional. During photos turn a Solid record into a Gold record."
+        : `<div class="empty">${k === "video" ? "Optional. Record the job in the app: stamped, fingerprinted and locked to this job. A Gold record needs photos or video of the work."
+          : k === "during" ? "Optional. A Gold record needs photos or video of the work."
+          : k === "receipt" ? "A Gold record needs the receipt, and your warranty company may ask for it."
           : k === "vin" ? (j.vin ? "Taken when you start the job." : "Add your VIN to the vehicle to lock jobs to it.") : k.startsWith("odo_end") || k === "after" ? "Taken when you finish the job." : "None yet."}</div>`;
+      if (k === "receipt") h += `${(j.parts || []).map((t, i) => `<div class="tool"><span>Part ${esc(t)}</span>${open ? `<button class="x" onclick="App.delPart('${id}',${i})" aria-label="Remove">&#10005;</button>` : ""}</div>`).join("")}
+        ${open ? `<button class="btn ghost" onclick="App.addParts('${id}')">+ Part numbers</button>` : ""}`;
       h += `</div>`;
     }
     const tools = j.tools || [];
@@ -876,7 +952,7 @@ const App = {
       ${C.AMAZON_TAG ? `<div class="note">As an Amazon Associate, OwnFix earns from qualifying purchases.</div>` : ""}
     </div>`;
     h += `<div class="card sec"><h3>Notes</h3>
-      <textarea id="notes" placeholder="Parts used, amounts, part numbers…" ${open ? "" : "readonly"}>${esc(j.notes)}</textarea></div>`;
+      <textarea id="notes" placeholder="Fluid amounts, torque, anything to remember" ${open ? "" : "readonly"}>${esc(j.notes)}</textarea></div>`;
     if (open) h += `<button class="btn gold" onclick="App.finish('${id}')">Finish job</button>`;
     else h += `<p class="note">This record is closed and locked.</p>`;
     h += `<button class="btn danger" onclick="App.remove('${id}')">Delete job</button>`;
@@ -888,7 +964,39 @@ const App = {
 
   async add(id, kind) {
     const j = await DB.get("jobs", id);
-    await Cam.shoot(j, kind, { min: 1 });
+    const n = await Cam.shoot(j, kind, { min: 1 });
+    if (kind === "receipt" && n) return this.addParts(id);
+    this.job(id);
+  },
+
+  // 12/24 (Tom): part numbers, right after the receipt photo. Skipping is fine.
+  async addParts(id) {
+    const r = await pop({ title: "Part numbers", text: "Type them off the receipt or the box, separated by commas. Some warranty companies ask for them.", input: { placeholder: "08200-9008A, 15400-PLM" },
+      buttons: [{ text: "Save", cls: "gold", value: true }, { text: "Skip", cls: "ghost", value: false }] });
+    if (r.value && r.input) {
+      const j = await DB.get("jobs", id);
+      j.parts = j.parts || [];
+      for (const t of r.input.split(",").map(x => x.trim().slice(0, 60)).filter(Boolean)) if (j.parts.length < 50 && !j.parts.some(x => x.toLowerCase() === t.toLowerCase())) j.parts.push(t);
+      await DB.put("jobs", j);
+    }
+    if (this.screen === "job") return this.job(id);
+  },
+  async delPart(id, i) {
+    const j = await DB.get("jobs", id);
+    (j.parts || []).splice(i, 1);
+    await DB.put("jobs", j);
+    this.job(id);
+  },
+
+  // The starting miles or VIN didn't match, and the job isn't finished yet
+  async fixCheck(id, kind) {
+    const j = await DB.get("jobs", id);
+    if (kind === "vin") { if (await retake(j, "vin")) j.vinCheck = await vinWithCheck(j); }
+    else {
+      const m = await milesWithCheck(j, "odo_start", "Starting miles", C.lastKnownMiles(await DB.all("jobs"), C.keyOf(j), id), "Your last job on this vehicle was at");
+      j.startMiles = m.miles; j.startCheck = m.check;
+    }
+    await DB.put("jobs", j);
     this.job(id);
   },
 
@@ -971,7 +1079,8 @@ const App = {
       for (const p of pick) { const d = await small(p); if (d) imgs += `<figure><img src="${d}" alt=""><figcaption>${esc(KINDS[p.kind].name)}<br>${fmt(p.takenAt)}</figcaption></figure>`; }
       body += `<section><h2>${esc(j.title)}</h2>
         <p>${fmt(j.startedAt)} to ${fmt(j.closedAt)}<br>Miles: ${miles(j.startMiles)} → ${miles(j.endMiles)}
-        ${j.startCheck ? `<br>Starting miles: ${plain[j.startCheck] || ""}` : ""}${j.endCheck ? `<br>Ending miles: ${plain[j.endCheck] || ""}` : ""}
+        ${j.startCheck ? `<br>Starting miles: ${plain[j.startCheck] || ""}` : ""}${j.endCheck ? `<br>Ending miles: ${plain[j.endCheck] || ""}` : ""}${j.vinCheck ? `<br>VIN plate: ${plain[j.vinCheck] || ""}` : ""}
+        <br>Record: <b>${esc(status(j, ph).name)}</b>${(j.parts || []).length ? `<br>Part numbers: ${esc(j.parts.join(", "))}` : ""}
         ${J.workSpan(ph.concat(j.away || [])) ? `<br>Before to after photos: ${J.spanText(J.workSpan(ph.concat(j.away || [])))}` : ""}${j.restoredAt ? `<br>Brought in from a backup ${fmtDate(j.restoredAt)}; every photo matched its fingerprint` : ""}
         ${j.vinCheck ? `<br>VIN plate: ${plain[j.vinCheck] || ""}` : ""}${j.safetySeenAt ? `<br>Safety suggestions seen ${fmt(j.safetySeenAt)}` : ""}
         ${(j.tools || []).length ? `<br>Tools: ${esc(j.tools.join(", "))}` : ""}${j.notes ? `<br>Notes: ${esc(j.notes)}` : ""}</p>
@@ -1019,12 +1128,24 @@ ${body}</main></body></html>`;
   async finish(id) {
     const j = await DB.get("jobs", id);
     const photos = await DB.photosFor(id);
-    // 12/17 (Tom): odometer, receipts, before and after photos are all mandatory.
-    if (!photos.some(p => p.kind === "receipt")) {
-      const r = await pop({ title: "Receipt needed", text: "Every record needs the parts receipt. Snap it now.",
-        buttons: [{ text: "Take receipt photo", cls: "gold", value: true }, { text: "Cancel", cls: "ghost", value: false }] });
+    const wrong = [j.startCheck === "notverified" && "the starting miles", j.vin && j.vinCheck !== "verified" && j.vinCheck !== "unread" && "the VIN"].filter(Boolean);
+    if (wrong.length) {
+      const r = await pop({ title: "Fix this first?", text: `${esc(wrong.join(" and ").replace(/^t/, "T"))} didn't match the photo. Once you finish, the record locks and says <b>Not verified</b>.`,
+        buttons: [{ text: "Go back and fix it", cls: "gold", value: false }, { text: "Finish anyway", cls: "ghost", value: true }] });
       if (!r.value) return;
-      if (!(await Cam.shoot(j, "receipt", { min: 1 }))) return this.job(id);
+    }
+    // 12/24 (Tom): the receipt is a reminder now, and Gold needs it (12/17: it was required for every job)
+    if (!photos.some(p => p.kind === "receipt")) {
+      const r = await pop({ title: "No receipt yet", text: "Your warranty company may ask for it, and a Gold record needs it.",
+        buttons: [{ text: "Take receipt photo", cls: "gold", value: "take" }, { text: "Finish without one", cls: "ghost", value: "skip" }, { text: "Cancel", cls: "ghost", value: "" }] });
+      if (!r.value) return;
+      if (r.value === "take") {
+        if (!(await Cam.shoot(j, "receipt", { min: 1 }))) return this.job(id);
+        const typed = $("notes") && $("notes").value; if (typed !== undefined && typed !== null) { j.notes = typed; await DB.put("jobs", j); }
+        const screen = this.screen; this.screen = "finish"; await this.addParts(id); this.screen = screen;
+        j.parts = (await DB.get("jobs", id)).parts;
+        if (!j.parts) delete j.parts;
+      }
     }
     await pop({ title: "After photos", text: "Take photos of the finished work: new fluid level, plugs back in, no leaks." });
     const a = await Cam.shoot(j, "after", { min: 1 });

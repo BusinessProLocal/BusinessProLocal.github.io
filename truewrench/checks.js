@@ -21,9 +21,10 @@
     const seen = [...new Set(groups.filter(g => g.length >= 3))].slice(0, 4);
     if (!groups.some(g => g.length >= 3)) return { result: "nodigits", seen: [] };
     if (!typed) return { result: "nomatch", seen };
-    const squashed = text.replace(/[^\d]/g, "");
+    // digits split apart on one line still count ("98 7 02"), but a page of specks can't add up to anything
+    const lines = text.split(/\n+/).map(l => l.replace(/\D/g, "").replace(/^0+/, ""));
     const hit = groups.some(g => g === typed || g.replace(/^0+/, "") === typed) ||
-      (typed.length >= 4 && squashed.includes(typed));
+      (typed.length >= 4 && lines.some(l => l === typed || (typed.length >= 5 && l.length <= typed.length + 5 && l.includes(typed))));
     return { result: hit ? "match" : "nomatch", seen };
   }
 
@@ -85,6 +86,24 @@
     return { result: "noread", seen: [] };
   }
 
+  // ---------- badge (12/24, Tom: photos being there isn't enough, they have to match) ----------
+  // has(kind) = how many of that photo; missing = names of the photos it still needs.
+  function grade(job, has, missing) {
+    if (!job.closedAt) return { grade: "open", why: [] };
+    if (missing.length) return { grade: "incomplete", why: missing.map(name => `Missing: ${name.toLowerCase()}`) };
+    const checks = [["Starting miles", job.startCheck], ["Ending miles", job.endCheck], ["VIN", job.vin ? job.vinCheck : "none"]];
+    const bad = checks.filter(([, v]) => v !== "verified" && v !== "unread");
+    if (bad.length) return { grade: "notverified", why: bad.map(([name, v]) => v === "none" ? "No VIN on this vehicle to match" : v ? `${name} didn't match the photo` : `${name} never got checked`) };
+    const wait = checks.filter(([, v]) => v === "unread");
+    if (wait.length) return { grade: "waiting", why: ["The photos get checked when there's a signal"] };
+    const more = [];
+    if (!has("during") && !has("video")) more.push("photos or video of you doing the work");
+    if (!has("receipt")) more.push("a receipt");
+    return more.length ? { grade: "solid", why: [`Gold also needs ${more.join(" and ")}`] } : { grade: "gold", why: [] };
+  }
+  // A jump this big is probably a typo: 1,000 miles inside one job, 50,000 since the last one.
+  const bigJump = (from, to, sameJob) => typeof from === "number" && to - from > (sameJob ? 1000 : 50000);
+
   // ---------- tools ----------
   function amazonLink(tool) {
     const q = encodeURIComponent(String(tool || "").trim());
@@ -112,7 +131,7 @@
     "Protective gear: safety glasses, gloves, and welding gear if you weld.",
   ];
 
-  const api = { AMAZON_TAG, SAFETY, odometerCheck, lastKnownMiles, keyOf, vinCheckDigitOk, findVins, vinCheck, amazonLink, toolsUsedBefore };
+  const api = { AMAZON_TAG, SAFETY, grade, bigJump, odometerCheck, lastKnownMiles, keyOf, vinCheckDigitOk, findVins, vinCheck, amazonLink, toolsUsedBefore };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.TWChecks = api;
 })(typeof self !== "undefined" ? self : this);

@@ -59,3 +59,30 @@ test("safety reminder covers the five things Tom listed", () => {
   const all = C.SAFETY.join(" ").toLowerCase();
   for (const w of ["cool", "jack stands", "chocks", "battery", "glasses"]) assert.ok(all.includes(w), w);
 });
+
+test("badges (Tom 12/24): photos being there isn't enough, the miles and VIN have to match", () => {
+  const has = (...kinds) => k => kinds.includes(k) ? 1 : 0, all = { closedAt: 5, vin: "1M8GDM9AXKP042788", startCheck: "verified", endCheck: "verified", vinCheck: "verified" };
+  const g = (over, kinds = ["receipt", "during"], missing = []) => C.grade({ ...all, ...over }, has(...kinds), missing).grade;
+  assert.equal(g({}), "gold");
+  assert.equal(g({}, ["receipt", "video"]), "gold");
+  assert.equal(g({}, ["during"]), "solid"); // no receipt
+  assert.equal(g({}, ["receipt"]), "solid"); // nothing from during the work
+  for (const bad of [{ startCheck: "notverified" }, { endCheck: "notverified" }, { vinCheck: "notverified" }, { vinCheck: undefined }, { vin: "" }, { startCheck: undefined }]) assert.equal(g(bad), "notverified");
+  assert.equal(g({ endCheck: "unread" }), "waiting");
+  assert.equal(g({ endCheck: "unread", vinCheck: "notverified" }), "notverified");
+  assert.equal(g({}, [], ["After photos"]), "incomplete");
+  assert.equal(g({ closedAt: null }), "open");
+});
+test("miles that jump too far get a question", () => {
+  assert.equal(C.bigJump(1000, 100000, true), true);
+  assert.equal(C.bigJump(98500, 98503, true), false);
+  assert.equal(C.bigJump(98500, 120000, false), false);
+  assert.equal(C.bigJump(null, 98500, false), false);
+});
+
+test("odometer: split digits on one line still match; a photo full of specks never does (Tom 12/24)", () => {
+  assert.equal(C.odometerCheck("ODO 98-702 mi\nTRIP 312.4", 98702, true).result, "match");
+  assert.equal(C.odometerCheck("9 8 7 0 2", 98702, true).result, "match");
+  assert.notEqual(C.odometerCheck("3 53 5 98 7 02 21 5 2 7 5 0 07 4 2 2 24", 98702, true).result, "match");
+  assert.notEqual(C.odometerCheck("80 1000 0\n5 3 1", 5310, true).result, "match");
+});
