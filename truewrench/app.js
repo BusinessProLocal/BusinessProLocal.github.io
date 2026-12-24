@@ -1,4 +1,6 @@
-// TrueWrench v4 — proof of DIY car work.
+// TrueWrench v6 — proof of DIY car work.
+// v6 (12/24, Tom): red, white and blue skin, logo, vehicle photo, gauges, recent jobs with their photos.
+// v5 (12/24, Tom): pick the job from a list, work time read off the photo stamps, backup and restore.
 // v4 (12/17, Tom): VIN plate photo locks each job to the car, the app reads the odometer and VIN photos,
 // miles can't go down, parts receipt is required, safety reminder before the before photos,
 // tools used per job with buy links, and a service record to share when selling the car.
@@ -19,6 +21,7 @@ const KINDS = {
 const ORDER = ["odo_start", "vin", "before", "during", "video", "receipt", "after", "odo_end"];
 const VIDEO_MAX_SEC = 180; // 3 minutes per clip keeps files phone-sized
 const DAY = 86400000;
+const CAR_PHOTO = "vehicle-photo"; // the picture on the front screen: just for looks, never part of a record
 
 // ---------------- storage (IndexedDB) ----------------
 const DB = {
@@ -68,12 +71,12 @@ function howToUrl(job) {
   const q = `${job.vehicle || ""} ${job.title || ""} DIY`.replace(/\s+/g, " ").trim();
   return "https://www.youtube.com/results?search_query=" + encodeURIComponent(q);
 }
-const C = window.TWChecks;
+const C = window.TWChecks, J = window.TWJobs, B = window.TWBackup;
 // The VIN plate photo is required on jobs started in v4+ when the vehicle has a VIN on file.
 const needed = (job, k) => k === "vin" ? !!(job && job.ver >= 4 && job.vin) : KINDS[k].need;
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-// ---------------- black-and-gold pop-up ----------------
+// ---------------- pop-up ----------------
 function pop({ title, text, input, buttons }) {
   return new Promise(res => {
     const box = $("popBox");
@@ -162,13 +165,13 @@ const Cam = {
     const g = c.getContext("2d");
     g.drawImage(v, 0, 0, W, H);
     const now = Date.now();
-    g.fillStyle = "#000"; g.fillRect(0, H, W, strip);
-    g.fillStyle = "#d4af37"; g.fillRect(0, H, W, Math.max(2, strip * 0.04));
+    g.fillStyle = "#00153c"; g.fillRect(0, H, W, strip);
+    g.fillStyle = "#c8102e"; g.fillRect(0, H, W, Math.max(2, strip * 0.04));
     const f1 = Math.round(strip * 0.34), f2 = Math.round(strip * 0.26);
     g.textAlign = "center"; g.textBaseline = "middle";
-    g.fillStyle = "#f3d77a"; g.font = `bold ${f1}px Arial`;
+    g.fillStyle = "#ffffff"; g.font = `bold ${f1}px Arial`;
     g.fillText(`TRUEWRENCH · ${KINDS[kind].name.toUpperCase()} · ${fmt(now)}`, W / 2, H + strip * 0.36, W * 0.96);
-    g.fillStyle = "#cccccc"; g.font = `${f2}px Arial`;
+    g.fillStyle = "#d5e0f5"; g.font = `${f2}px Arial`;
     const gps = this.geo ? `GPS ${this.geo.lat}, ${this.geo.lng}` : "GPS off";
     g.fillText(`${job.title} · ${job.vehicle || ""} · ${gps}`, W / 2, H + strip * 0.74, W * 0.96);
     const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.85));
@@ -204,13 +207,13 @@ const Cam = {
       let raf = 0;
       const draw = () => {
         g.drawImage(v, 0, 0, W, H);
-        g.fillStyle = "#000"; g.fillRect(0, H, W, strip);
-        g.fillStyle = "#d4af37"; g.fillRect(0, H, W, Math.max(2, strip * 0.04));
+        g.fillStyle = "#00153c"; g.fillRect(0, H, W, strip);
+        g.fillStyle = "#c8102e"; g.fillRect(0, H, W, Math.max(2, strip * 0.04));
         g.textAlign = "center"; g.textBaseline = "middle";
-        g.fillStyle = "#f3d77a"; g.font = `bold ${Math.round(strip * 0.34)}px Arial`;
+        g.fillStyle = "#ffffff"; g.font = `bold ${Math.round(strip * 0.34)}px Arial`;
         const now = new Date();
         g.fillText(`TRUEWRENCH · JOB VIDEO · ${now.toLocaleDateString()} ${now.toLocaleTimeString()}`, W / 2, H + strip * 0.36, W * 0.96);
-        g.fillStyle = "#cccccc"; g.font = `${Math.round(strip * 0.26)}px Arial`;
+        g.fillStyle = "#d5e0f5"; g.font = `${Math.round(strip * 0.26)}px Arial`;
         g.fillText(`${job.title} · ${job.vehicle || ""} · ${this.geo ? `GPS ${this.geo.lat}, ${this.geo.lng}` : "GPS off"}`, W / 2, H + strip * 0.74, W * 0.96);
         raf = requestAnimationFrame(draw);
       };
@@ -333,12 +336,12 @@ function status(job, photos) {
   const missing = ORDER.filter(k => needed(job, k) && !n(k));
   const total = ORDER.filter(k => needed(job, k)).length;
   const days = Math.floor(((job.closedAt || Date.now()) - job.startedAt) / DAY) + 1;
-  let pill;
+  let pill, gold = false;
   if (!job.closedAt) pill = `<span class="pill p-open">OPEN · day ${days}${days > 7 ? " (over a week)" : " of 7"}</span>`;
   else if (missing.length) pill = `<span class="pill p-inc">INCOMPLETE RECORD</span>`;
-  else if (n("during") || n("video")) pill = `<span class="pill p-gold">GOLD RECORD</span>`;
+  else if (n("during") || n("video")) { gold = true; pill = `<span class="pill p-gold">GOLD RECORD</span>`; }
   else pill = `<span class="pill p-solid">SOLID RECORD</span>`;
-  return { missing, total, days, pill, n };
+  return { missing, total, days, pill, gold, n };
 }
 
 async function askMiles(title, min) {
@@ -445,33 +448,146 @@ window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferr
 const App = {
   screen: "home", urls: [],
   clearUrls() { this.urls.forEach(u => URL.revokeObjectURL(u)); this.urls = []; },
+  // which screen: the front gets the whole logo, the rest get the small one and Back
+  go(screen) {
+    this.screen = screen; this.clearUrls();
+    document.body.classList.toggle("inner", screen !== "home");
+    $("back").style.display = screen === "home" ? "none" : "block";
+  },
   url(blob) { const u = URL.createObjectURL(blob); this.urls.push(u); return u; },
 
   async home() {
-    this.screen = "home"; this.clearUrls();
-    $("back").style.display = "none";
+    this.go("home");
     const v = vehicle();
     const jobs = (await DB.all("jobs")).sort((a, b) => b.startedAt - a.startedAt);
     let h = "";
-    if (deferredInstall) h += `<button class="btn gold" onclick="App.install()">Install TrueWrench on this phone</button>`;
-    h += `<div class="card"><h2>My vehicle</h2>`;
-    if (v) h += `<div style="font-size:18px;font-weight:bold">${esc(v.name)}</div>${v.vin ? `<div class="note">VIN ${esc(v.vin)}</div>` : ""}
-      <button class="btn ghost" onclick="App.editVehicle()">Change vehicle</button>`;
-    else h += `<p class="note">Add your vehicle first.</p><button class="btn gold" onclick="App.editVehicle()">Add vehicle</button>`;
-    h += `</div>`;
-    if (v) h += `<button class="btn gold" onclick="App.newJob()">+ Start a new job</button>`;
-    if (v && jobs.some(j => j.closedAt && C.keyOf(j) === C.keyOf(v))) h += `<button class="btn ghost" onclick="App.record()">&#128196; Service record (for selling)</button>`;
-    if (!jobs.length) h += `<p class="note" style="margin-top:20px">No jobs yet. Start one before you pick up a wrench.</p>`;
-    for (const j of jobs) {
-      const s = status(j, await DB.photosFor(j.id));
-      h += `<div class="card job" onclick="App.job('${j.id}')">
-        <div class="t">${esc(j.title)}</div>
-        <div class="m">${esc(j.vehicle)} · started ${fmtDate(j.startedAt)}${j.closedAt ? " · finished " + fmtDate(j.closedAt) : ""}</div>
-        <div class="m">${miles(j.startMiles)}${j.endMiles != null ? " → " + miles(j.endMiles) : ""}</div>
-        ${s.pill}</div>`;
+    if (deferredInstall) h += `<button class="btn ghost" onclick="App.install()">Install TrueWrench on this phone</button>`;
+    if (v) {
+      const pic = await DB.get("photos", CAR_PHOTO), at = C.lastKnownMiles(jobs, C.keyOf(v));
+      h += `<div class="card car"><button class="carpic" onclick="App.carPhoto()" aria-label="${pic ? "Change the photo of your vehicle" : "Add a photo of your vehicle"}">${pic ? `<img src="${this.url(pic.blob)}" alt="">`
+          : `<svg width="38" height="31" viewBox="0 0 34 28" fill="none" stroke="#fff" stroke-width="2.2" aria-hidden="true"><path d="M3 7h7l3-4h8l3 4h7v18H3z"/><circle cx="17" cy="15.5" r="5.5"/></svg>Add a photo of your vehicle`}</button>
+        <div class="carname">${esc(v.name)}</div>
+        <div class="carsub">${at != null ? miles(at).replace(" mi", " miles") + " &middot;" : ""}<button class="link" onclick="App.editVehicle()">Change</button></div></div>
+        <button class="btn gold go" onclick="App.newJob()">Start a new job</button>`;
+    } else h += `<div class="card"><h2>My vehicle</h2><p class="note">Add your vehicle first.</p><button class="btn gold" onclick="App.editVehicle()">Add vehicle</button></div>`;
+    if (jobs.length) {
+      const rows = [];
+      let shots = 0, gold = 0;
+      for (const j of jobs) {
+        const ph = (await DB.photosFor(j.id)).sort((a, b) => a.takenAt - b.takenAt), s = status(j, ph);
+        const stills = ph.filter(p => p.kind !== "video");
+        shots += stills.length;
+        if (s.gold) gold++;
+        rows.push({ j, s, span: J.spanText(J.workSpan(ph)), thumb: stills.find(p => p.kind === "after") || stills.find(p => p.kind === "before") || stills[0] });
+      }
+      const done = jobs.filter(j => j.closedAt).length;
+      const gauge = (n, label) => {
+        const a = Math.PI * (1 - J.gaugeFill(n)), x = (40 + 32 * Math.cos(a)).toFixed(1), y = (40 - 32 * Math.sin(a)).toFixed(1);
+        return `<div class="gauge"><svg viewBox="0 0 80 46" fill="none" stroke-width="7" stroke-linecap="round" aria-hidden="true"><path stroke="#d9e0ee" d="M8 40a32 32 0 0 1 64 0"/>${n ? `<path stroke="#c8102e" d="M8 40A32 32 0 0 1 ${x} ${y}"/>` : ""}</svg><b>${n.toLocaleString()}</b><span>${label}</span></div>`;
+      };
+      h += `<div class="gauges">${gauge(done, done === 1 ? "Job done" : "Jobs done")}${gauge(shots, shots === 1 ? "Photo" : "Photos")}${gauge(gold, gold === 1 ? "Gold record" : "Gold records")}</div>`;
+      const show = this.allJobs ? rows : rows.slice(0, 5);
+      h += `<h2 class="head">Recent jobs</h2>` + show.map(({ j, s, span, thumb }) => `<button class="jobrow" onclick="App.job('${j.id}')">
+        <div class="thumb">${thumb ? `<img src="${this.url(thumb.blob)}" alt="">` : "No photo"}</div>
+        <div><b>${esc(j.title)}</b><small>${j.closedAt ? `${fmtDate(j.closedAt)}${span ? " &middot; " + span : ""}` : `Started ${fmtDate(j.startedAt)}`}</small>${v && C.keyOf(j) !== C.keyOf(v) ? `<small>${esc(j.vehicle)}</small>` : ""}${s.pill}</div></button>`).join("");
+      if (rows.length > show.length) h += `<button class="btn ghost" onclick="App.allJobs=true;App.home()">See all ${rows.length} jobs</button>`;
+      if (v && jobs.some(j => j.closedAt && C.keyOf(j) === C.keyOf(v))) h += `<button class="btn ghost" onclick="App.record()">Service record (for selling)</button>`;
+    } else {
+      h += `<h2 class="head">How it works</h2>` + [["Take a before photo", "It's stamped with the date, time and place."], ["Do the work", "Add your parts, tools and receipts."], ["Take an after photo", "Finish the job and your record is locked."]]
+        .map(([t, s], i) => `<div class="step"><i>${i + 1}</i><div><b>${t}</b><small>${s}</small></div></div>`).join("");
     }
+    const lastBackup = Number(localStorage.getItem("tw_backup") || 0);
+    const behind = jobs.filter(j => (j.closedAt || j.startedAt) > lastBackup).length;
+    h += `<div class="card"><h2>Backup</h2>
+      <p class="note">${!jobs.length ? "Got a backup from another phone? Bring it in here."
+        : behind ? `<span style="color:var(--warn)">${lastBackup ? `${behind} job${behind > 1 ? "s" : ""} not backed up since ${fmtDate(lastBackup)}.` : "Not backed up yet."}</span> Your records are only on this phone.`
+        : `Backed up ${fmtDate(lastBackup)}.`}</p>
+      ${jobs.length ? `<button class="btn ${behind ? "gold" : "ghost"}" onclick="App.backup()">Back up my records</button>` : ""}
+      <button class="btn ghost" onclick="App.restore()">Bring in a backup</button></div>`;
     $("main").innerHTML = h;
     scrollTo(0, 0);
+  },
+
+  // 12/24: one file with every job, photo and video, to keep somewhere other than this phone.
+  async backup() {
+    const jobs = await DB.all("jobs");
+    let photos = await DB.all("photos");
+    const mb = list => Math.max(1, Math.round(list.reduce((sum, p) => sum + p.blob.size, 0) / 1048576));
+    const clips = photos.filter(p => p.kind === "video");
+    if (clips.length) {
+      const r = await pop({ title: "Include videos?", text: `With videos it's about ${mb(photos)} MB. Photos only is about ${mb(photos.filter(p => p.kind !== "video"))} MB.`,
+        buttons: [{ text: "Everything", cls: "gold", value: "all" }, { text: "Photos only", cls: "ghost", value: "photos" }, { text: "Cancel", cls: "ghost", value: false }] });
+      if (!r.value) return;
+      if (r.value === "photos") photos = photos.filter(p => p.kind !== "video");
+    }
+    const madeAt = Date.now();
+    const file = B.pack({ vehicle: vehicle(), jobs, photos, madeAt });
+    const a = document.createElement("a");
+    a.href = this.url(file); a.download = `TrueWrench Backup ${new Date(madeAt).toLocaleDateString("sv-SE")}.twbackup`;
+    document.body.appendChild(a); a.click(); a.remove();
+    const r = await pop({ title: "Backup made", text: "It's in this phone's <b>Downloads</b>. Now send it somewhere else, like your email or your computer. If the phone is lost, a backup on the phone is lost too.",
+      buttons: [{ text: "Got it", cls: "gold", value: true }, { text: "It didn't download", cls: "ghost", value: false }] });
+    if (r.value) localStorage.setItem("tw_backup", String(madeAt));
+    this.home();
+  },
+
+  restore() {
+    const pick = document.createElement("input");
+    pick.type = "file";
+    pick.onchange = () => pick.files[0] && this.bringIn(pick.files[0]);
+    pick.click();
+  },
+  // Jobs already on this phone are never touched. Every photo has to match the fingerprint it was
+  // taken with, and the record says the job came from a backup.
+  async bringIn(file) {
+    busy("Checking the backup…");
+    let added = 0, had = 0; const changed = [];
+    try {
+      const data = await B.open(file);
+      const here = new Set((await DB.all("jobs")).map(j => j.id));
+      for (const job of data.jobs) {
+        if (here.has(job.id)) { had++; continue; }
+        const photos = data.items.filter(item => item.jobId === job.id).map(data.photo);
+        let ok = true;
+        for (const p of photos) if (p.hash && (await sha256(p.blob)) !== p.hash) { ok = false; break; }
+        if (!ok) { changed.push(job.title); continue; }
+        for (const p of photos) await DB.put("photos", { ...p, blob: new Blob([await p.blob.arrayBuffer()], { type: p.blob.type }) });
+        await DB.put("jobs", { ...job, restoredAt: Date.now() });
+        added++;
+      }
+      if (!vehicle() && data.vehicle && data.vehicle.name) {
+        localStorage.setItem("tw_vehicle", JSON.stringify({ name: String(data.vehicle.name), vin: String(data.vehicle.vin || "") }));
+        const pic = data.items.find(item => item.id === CAR_PHOTO);
+        if (pic) { const p = data.photo(pic); await DB.put("photos", { ...p, blob: new Blob([await p.blob.arrayBuffer()], { type: p.blob.type }) }); }
+      }
+      unbusy();
+      await pop({ title: added ? "Backup brought in" : "Nothing new", text: [
+        added ? `${added} job${added > 1 ? "s" : ""} added.` : "", had ? `${had} already on this phone.` : "",
+        changed.length ? `Left out because a photo was changed: ${changed.map(esc).join(", ")}.` : "", !added && !had && !changed.length ? "That backup has no jobs in it." : ""].filter(Boolean).join("<br>") });
+    } catch (e) {
+      unbusy();
+      await pop({ title: "Couldn't bring it in", text: e.name === "QuotaExceededError" ? "This phone is out of room. Free up some space and try again." : esc(e.message) });
+    }
+    this.home();
+  },
+
+  // The picture of your vehicle on the front screen. It can come from the gallery because it isn't proof of anything.
+  carPhoto() {
+    const pick = document.createElement("input");
+    pick.type = "file"; pick.accept = "image/*";
+    pick.onchange = async () => {
+      if (!pick.files[0]) return;
+      try {
+        const img = await createImageBitmap(pick.files[0]), c = document.createElement("canvas");
+        const k = Math.min(1, 1200 / Math.max(img.width, img.height));
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.85));
+        await DB.put("photos", { id: CAR_PHOTO, jobId: CAR_PHOTO, kind: "vehicle", takenAt: Date.now(), blob });
+      } catch (e) { await pop({ title: "Couldn't use that picture", text: "Try a different photo." }); }
+      this.home();
+    };
+    pick.click();
   },
 
   async install() { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; this.home(); },
@@ -505,13 +621,42 @@ const App = {
         buttons: [{ text: "Fix it", cls: "gold", value: false }, { text: "It's right, keep it", cls: "ghost", value: true }] });
       if (r.value) break;
     }
-    localStorage.setItem("tw_vehicle", JSON.stringify({ name: a.input, vin }));
+    const next = { name: a.input, vin };
+    // a different vehicle doesn't keep the old one's picture (fixing the name or adding the VIN does)
+    if (v.name && v.name !== next.name && (v.vin || "") !== vin) await DB.del("photos", CAR_PHOTO);
+    localStorage.setItem("tw_vehicle", JSON.stringify(next));
     this.home();
   },
 
+  // 12/16 (Tom): pick the job, don't type it. The typed search and "my own job" are still there.
   async newJob() {
+    this.go("pick");
+    const last = {};
+    for (const j of (await DB.all("jobs")).filter(x => x.closedAt).sort((a, b) => a.closedAt - b.closedAt)) {
+      const span = J.workSpan(await DB.photosFor(j.id));
+      if (span) last[J.clean(j.title)] = span;
+    }
+    $("main").innerHTML = `<div class="card"><h2>What are you doing?</h2>
+      <input id="find" type="search" placeholder="Search jobs" autocomplete="off" aria-label="Search jobs"></div>
+      <div id="picks"></div>
+      <button class="btn ghost" id="own">Type my own job</button>`;
+    const draw = () => {
+      const hits = J.search($("find").value);
+      $("picks").innerHTML = hits.length ? J.LIST.map(([group]) => {
+        const rows = hits.filter(x => x.group === group);
+        return rows.length ? `<div class="card"><h2>${esc(group)}</h2>${rows.map(x => `<button class="pick" data-t="${esc(x.title)}">${esc(x.title)}${last[J.clean(x.title)] ? `<small>Took you ${J.spanText(last[J.clean(x.title)])} last time</small>` : ""}</button>`).join("")}</div>` : "";
+      }).join("") : `<p class="note">Not on the list. Tap "Type my own job."</p>`;
+      $("picks").querySelectorAll(".pick").forEach(b => b.onclick = () => this.startJob(b.dataset.t, true));
+    };
+    $("find").oninput = draw;
+    $("own").onclick = () => this.startJob($("find").value.trim(), false);
+    draw();
+    scrollTo(0, 0);
+  },
+
+  async startJob(picked, fromList) {
     const v = vehicle();
-    const t = await pop({ title: "New job", text: "What are you doing?", input: { placeholder: "Transmission fluid change — front and rear" },
+    const t = await pop({ title: "New job", text: fromList ? "Add anything else, like front or rear, or just tap Next." : "What are you doing?", input: { placeholder: "Transmission fluid change, front and rear", value: picked || "" },
       buttons: [{ text: "Next", cls: "gold", value: true }, { text: "Cancel", cls: "ghost", value: false }] });
     if (!t.value || !t.input) return;
     // 12/16 (Tom): watch the how-to videos BEFORE the wrench comes out, then start the job.
@@ -525,7 +670,7 @@ const App = {
     const go = await pop({ title: "Step 1: Odometer", text: "First, take a photo of the odometer. The app reads the miles off the photo.<br><br>The camera opens right in the app. Phone gallery photos can't be used.",
       buttons: [{ text: "Open camera", cls: "gold", value: true }, { text: "Cancel", cls: "ghost", value: false }] });
     if (!go.value) return;
-    const job = { id: uid(), ver: 4, title: t.input, vehicle: v.name, vin: v.vin || "", startedAt: Date.now(), closedAt: null, startMiles: null, endMiles: null, notes: "", tools: [] };
+    const job = { id: uid(), ver: 5, title: t.input, vehicle: v.name, vin: v.vin || "", startedAt: Date.now(), closedAt: null, startMiles: null, endMiles: null, notes: "", tools: [] };
     await DB.put("jobs", job);
     const n1 = await Cam.shoot(job, "odo_start", { min: 1, max: 1 });
     if (!n1) { await this.wipe(job.id); return this.home(); }
@@ -554,12 +699,11 @@ const App = {
   },
 
   async job(id) {
-    this.screen = "job"; this.clearUrls();
-    $("back").style.display = "block";
+    this.go("job");
     const j = await DB.get("jobs", id);
     if (!j) return this.home();
     const photos = (await DB.photosFor(id)).sort((a, b) => a.takenAt - b.takenAt);
-    const s = status(j, photos);
+    const s = status(j, photos), span = J.spanText(J.workSpan(photos));
     const open = !j.closedAt;
     let h = `<div class="card"><h2>${esc(j.title)}</h2>
       <div class="note">${esc(j.vehicle)}${j.vin ? " · VIN " + esc(j.vin) : ""}</div>
@@ -570,11 +714,13 @@ const App = {
         <div><div class="note">Finish</div><div class="odo">${miles(j.endMiles)}</div></div>
       </div>
       ${j.endMiles != null && j.startMiles != null ? `<div class="note" style="margin-top:6px">Driven during the job: ${miles(j.endMiles - j.startMiles)}</div>` : ""}
+      ${span ? `<div class="note" style="margin-top:6px">Before to after photos: ${span}</div>` : ""}
       <div class="checks">${checkLine("Starting miles", j.startCheck)}${checkLine("Ending miles", j.endCheck)}${checkLine("VIN plate", j.vinCheck)}
-      ${j.safetySeenAt ? `<div class="chk ok">✓ Safety suggestions seen ${fmt(j.safetySeenAt)}</div>` : ""}</div>
+      ${j.safetySeenAt ? `<div class="chk ok">✓ Safety suggestions seen ${fmt(j.safetySeenAt)}</div>` : ""}
+      ${j.restoredAt ? `<div class="chk dim">– Brought in from a backup ${fmtDate(j.restoredAt)}, fingerprints matched</div>` : ""}</div>
     </div>
     <a class="btn yt" href="${howToUrl(j)}" target="_blank" rel="noopener">&#9654; Watch how-to videos</a>
-    <div class="note" style="margin-top:-4px">YouTube videos for ${esc(j.vehicle)}: ${esc(j.title)}</div>`;
+    <div class="note" style="margin:-4px 0 12px">YouTube videos for ${esc(j.vehicle)}: ${esc(j.title)}</div>`;
     if (open) h += `<div class="row2">
         <button class="btn ghost" onclick="App.add('${id}','receipt')">+ Receipt</button>
         <button class="btn ghost" onclick="App.add('${id}','during')">+ During photo</button>
@@ -595,12 +741,15 @@ const App = {
     }
     const tools = j.tools || [];
     const before = C.toolsUsedBefore(await DB.all("jobs"), j.title, j.id).filter(x => !tools.includes(x));
+    const usual = open ? J.toolsFor(j.title).filter(x => !tools.concat(before).some(y => y.toLowerCase() === x.toLowerCase())) : [];
+    const chips = list => list.map(t => `<button class="chip" onclick="App.addTool('${id}', this.dataset.t)" data-t="${esc(t)}">+ ${esc(t)}</button>`).join("");
     h += `<div class="card sec"><h3>Tools used</h3>
       ${tools.length ? tools.map((t, i) => `<div class="tool"><span>${esc(t)}</span>
         <a class="buy" href="${C.amazonLink(t)}" target="_blank" rel="noopener sponsored">Buy</a>
         ${open ? `<button class="x" onclick="App.delTool('${id}',${i})" aria-label="Remove">&#10005;</button>` : ""}</div>`).join("")
         : `<div class="empty">List the tools you used so the next person knows what to have ready.</div>`}
-      ${before.length ? `<div class="note" style="margin-top:8px">Used last time on this job:</div><div>${before.map(t => `<button class="chip" onclick="App.addTool('${id}', this.dataset.t)" data-t="${esc(t)}">+ ${esc(t)}</button>`).join("")}</div>` : ""}
+      ${before.length ? `<div class="note" style="margin-top:8px">Used last time on this job:</div><div>${chips(before)}</div>` : ""}
+      ${usual.length ? `<div class="note" style="margin-top:8px">Often used on this job. Tap the ones you used:</div><div>${chips(usual)}</div>` : ""}
       <button class="btn ghost" onclick="App.addTool('${id}')">+ Add a tool</button>
       ${C.AMAZON_TAG ? `<div class="note">As an Amazon Associate, TrueWrench earns from qualifying purchases.</div>` : ""}
     </div>`;
@@ -656,8 +805,7 @@ const App = {
   },
 
   async record() {
-    this.screen = "record"; this.clearUrls();
-    $("back").style.display = "block";
+    this.go("record");
     const { v, jobs } = await this.recordJobs();
     let h = `<div class="card"><h2>Service record</h2>
       <div style="font-size:18px;font-weight:bold">${esc(v.name)}</div>${v.vin ? `<div class="note">VIN ${esc(v.vin)}</div>` : ""}
@@ -700,19 +848,21 @@ const App = {
       body += `<section><h2>${esc(j.title)}</h2>
         <p>${fmt(j.startedAt)} to ${fmt(j.closedAt)}<br>Miles: ${miles(j.startMiles)} → ${miles(j.endMiles)}
         ${j.startCheck ? `<br>Starting miles: ${plain[j.startCheck] || ""}` : ""}${j.endCheck ? `<br>Ending miles: ${plain[j.endCheck] || ""}` : ""}
+        ${J.workSpan(ph) ? `<br>Before to after photos: ${J.spanText(J.workSpan(ph))}` : ""}${j.restoredAt ? `<br>Brought in from a backup ${fmtDate(j.restoredAt)}; every photo matched its fingerprint` : ""}
         ${j.vinCheck ? `<br>VIN plate: ${plain[j.vinCheck] || ""}` : ""}${j.safetySeenAt ? `<br>Safety suggestions seen ${fmt(j.safetySeenAt)}` : ""}
         ${(j.tools || []).length ? `<br>Tools: ${esc(j.tools.join(", "))}` : ""}${j.notes ? `<br>Notes: ${esc(j.notes)}` : ""}</p>
         <div class="g">${imgs}</div>
         <details><summary>Fingerprints (${ph.length})</summary><p class="fp">${ph.map(p => `${esc(KINDS[p.kind].name)} ${fmt(p.takenAt)}: ${esc(p.hash || "")}`).join("<br>")}</p></details>
       </section>`;
     }
+    const logo = await fetch("logo-word.png?v=1").then(r => r.blob()).then(b => new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(b); })).catch(() => "");
     const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TrueWrench Service Record - ${esc(v.name)}</title><style>body{margin:0;background:#0b0b0b;color:#f2f2f2;font-family:Arial,sans-serif;text-align:center}
-header{background:#000;border-bottom:2px solid #d4af37;padding:14px}h1{color:#d4af37;margin:0}main{max-width:700px;margin:0 auto;padding:12px}
-section{background:#161616;border:1px solid #2c2c2c;border-radius:12px;padding:14px;margin:12px 0}h2{color:#f3d77a;font-size:18px;margin:0 0 6px}
-.g{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}figure{margin:0;width:calc(50% - 6px)}img{width:100%;border-radius:6px;border:1px solid #2c2c2c}
-figcaption{font-size:11px;color:#a8a8a8}.fp{font-size:10px;color:#a8a8a8;word-break:break-all;text-align:left}p{line-height:1.5}.n{color:#a8a8a8;font-size:12px}</style></head>
-<body><header><h1>TrueWrench</h1><div>Service record</div></header><main>
+<title>TrueWrench Service Record - ${esc(v.name)}</title><style>body{margin:0;background:#f3f5f9;color:#0a1c3f;font-family:Arial,sans-serif;text-align:center}
+header{background:#00153c;color:#fff;border-bottom:5px solid #c8102e;padding:14px}h1{margin:0 0 6px}h1 img{width:100%;max-width:420px;border:0;border-radius:0}main{max-width:700px;margin:0 auto;padding:12px}
+section{background:#fff;border:1px solid #c3cde0;border-radius:12px;padding:14px;margin:12px 0}h2{color:#0a1c3f;font-size:18px;margin:0 0 6px}
+.g{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}figure{margin:0;width:calc(50% - 6px)}img{width:100%;border-radius:6px;border:1px solid #c3cde0}
+figcaption{font-size:12px;color:#41527a}.fp{font-size:11px;color:#41527a;word-break:break-all;text-align:left}p{line-height:1.5}.n{color:#41527a;font-size:13px}</style></head>
+<body><header><h1>${logo ? `<img src="${logo}" alt="TrueWrench">` : "TrueWrench"}</h1><div>Service record</div></header><main>
 <section><h2>${esc(v.name)}</h2>${v.vin ? `<p>VIN ${esc(v.vin)}</p>` : ""}<p>${jobs.length} job${jobs.length === 1 ? "" : "s"} · made ${fmt(Date.now())}</p>
 <p class="n">Every photo was taken with the TrueWrench in-app camera (no gallery uploads), stamped with the date, time and GPS, and fingerprinted when it was taken. The app reads the odometer and VIN photos and marks any reading it couldn't confirm. Videos stay on the owner's phone; their fingerprints are listed.</p></section>
 ${body}</main></body></html>`;
@@ -774,7 +924,7 @@ ${body}</main></body></html>`;
     const u = this.url(p.blob);
     const el = $("view");
     if (p.kind === "video") {
-      el.innerHTML = `<video src="${u}" controls playsinline style="max-width:100%;max-height:70vh;border:1px solid var(--gold);border-radius:8px"></video>
+      el.innerHTML = `<video src="${u}" controls playsinline style="max-width:100%;max-height:70vh;border:1px solid #fff;border-radius:8px"></video>
         <div class="info">Job video · ${fmt(p.takenAt)} · ${mmss(p.secs || 0)}<br>${p.geo ? `GPS ${p.geo.lat}, ${p.geo.lng}` : "GPS off"}<br>Fingerprint ${esc((p.hash || "").slice(0, 16))}…</div>
         <button class="btn gold" style="max-width:300px" onclick="App.saveVideo('${p.id}')">Save / share (YouTube, phone)</button>
         <button class="btn ghost" style="max-width:300px" onclick="var v=document.querySelector('#view video');if(v)v.pause();document.getElementById('view').style.display='none'">Close</button>`;

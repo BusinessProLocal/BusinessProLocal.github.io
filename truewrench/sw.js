@@ -1,6 +1,6 @@
 // TrueWrench service worker — lets the app open with no signal (garage, driveway).
-const CACHE = "truewrench-v5";
-const FILES = ["./", "index.html", "checks.js?v=4", "app.js?v=4", "manifest.json?v=2", "icon-192.png", "icon-512.png"];
+const CACHE = "truewrench-v7";
+const FILES = ["./", "index.html", "checks.js?v=4", "joblist.js?v=6", "backup.js?v=6", "app.js?v=6", "logo.png?v=1", "logo-word.png?v=1", "oswald-700.woff2", "oswald-500.woff2", "manifest.json?v=3", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))));
@@ -10,7 +10,7 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   e.respondWith(
-    fetch(e.request).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r; })
-      .catch(() => caches.match(e.request, { ignoreSearch: false }).then(r => r || caches.match("index.html")))
+    fetch(e.request).then(r => { if (!r.ok && r.type !== "opaque") return r; const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r; })
+      .catch(() => caches.match(e.request, { ignoreSearch: false }).then(r => r || (e.request.mode === "navigate" ? caches.match("index.html") : Response.error())))
   );
 });
