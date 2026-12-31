@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="../">
+<title>You found Polly! | Business Pro</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" sizes="64x64" href="images/favicon.png">
+<style>
+/* 12/30 (Tom): the hidden QR code in the Times Square "Where's Polly?" picture opens this page: you're up on the roof at Polly's
+   party on New Year's Eve. Business Pro black and gold. Not linked from anywhere and kept off Google. */
+@font-face{font-family:"Playfair Display";font-weight:800;src:url("fonts/playfair-800.ttf") format("truetype")}
+:root{--gold:linear-gradient(178deg,#fff6cf 6%,#f1cd6b 30%,#b98320 52%,#ffe9a3 70%,#a36d12 96%);--line:#d9ae4a}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{min-height:100vh;min-height:100svh;background:#080607;color:#fff;font-family:system-ui,"Segoe UI",Arial,sans-serif;line-height:1.45;text-align:center;overflow-x:hidden}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.party{position:relative;height:min(100vw,54svh);min-height:340px;overflow:hidden}
+.party img{width:100%;height:100%;object-fit:cover;object-position:50.5% 22%;display:block;animation:arrive 1.6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes arrive{from{transform:scale(1.14);filter:brightness(2.2)}}
+.party::after{content:"";position:absolute;inset:0;background:linear-gradient(#0806078c 0,transparent 22%,transparent 68%,#080607 99%)}
+.brand{position:relative;z-index:3;padding:9px 0;display:flex;align-items:center;justify-content:center;gap:10px;color:#fff;text-decoration:none;font:800 1.2rem "Playfair Display",Georgia,serif;text-shadow:0 1px 8px #000}
+.brand img{width:46px;height:46px;border-radius:50%;box-shadow:0 0 0 1px var(--line)}
+main{position:relative;z-index:2;max-width:640px;margin:-26px auto 0;padding:0 16px 26px}
+h1{margin:0;font-family:"Playfair Display",Georgia,serif;font-weight:800;line-height:1.08;font-size:clamp(1.6rem,8.1vw,3.9rem);filter:drop-shadow(0 3px 10px #000)}
+h1 span{display:block;background:var(--gold);-webkit-background-clip:text;background-clip:text;color:transparent;padding:.04em 0 .1em}
+/* the ticket: gold card, a notch cut out of each side, a torn line across the middle */
+.ticket{position:relative;margin:14px auto 0;max-width:520px;padding:16px 26px 18px;color:#1c1203;background:var(--gold);border-radius:14px;
+  -webkit-mask:radial-gradient(circle 13px at 0 50%,transparent 12.5px,#000 13px) left/51% 100% no-repeat,radial-gradient(circle 13px at 100% 50%,transparent 12.5px,#000 13px) right/51% 100% no-repeat;
+  mask:radial-gradient(circle 13px at 0 50%,transparent 12.5px,#000 13px) left/51% 100% no-repeat,radial-gradient(circle 13px at 100% 50%,transparent 12.5px,#000 13px) right/51% 100% no-repeat}
+.ticket,.play{display:block;width:100%;font:inherit;text-align:center;text-decoration:none;cursor:pointer}
+.ticket .in{display:block;border:1.5px solid #3b270699;border-radius:8px;padding:12px 8px 14px;background:#fff3c9d9}
+.ticket small,.play small{display:block;text-wrap:balance;font-size:1.02rem;font-weight:600}
+.ticket b,.play b{display:block;font-family:"Playfair Display",Georgia,serif;font-weight:800;font-size:clamp(1.35rem,6.5vw,2rem);line-height:1.2;margin-bottom:5px}
+.ticket strong{display:block;font-family:"Playfair Display",Georgia,serif;font-weight:800;font-size:clamp(1.8rem,9.4vw,2.9rem);line-height:1.12;letter-spacing:.04em}
+.play{max-width:520px;margin:14px auto 0;padding:15px 12px 16px;border:1.5px solid var(--line);border-radius:14px;background:#151012;color:#fff}.play b{color:#ffe59a}
+.ticket:focus-visible .in,.play:focus-visible{outline:3px solid #fff;outline-offset:2px}.play:disabled{cursor:default}
+.name{max-width:520px;margin:12px auto 0}.name[hidden]{display:none}.name label{display:block;font-weight:600;margin-bottom:6px}.name div{display:flex;gap:10px}
+.name input{flex:1;min-width:0;min-height:50px;padding:8px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:#111;font:inherit}
+.name button{min-height:50px;padding:8px 22px;border:0;border-radius:12px;background:#ffe59a;color:#151012;font:inherit;font-weight:800;cursor:pointer}
+.win{margin:10px auto 0;font-size:1.22rem;font-weight:700;text-wrap:balance}
+.shh{margin:18px auto 0;max-width:30em;font-size:1rem;color:#efe6d3;text-wrap:balance}
+.home{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;color:#ffe59a;font-weight:700}
+/* computers: Polly's party fills the left side, the ticket is on the right */
+@media(min-width:900px){body{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center}
+  .party{height:100vh;height:100svh;position:sticky;top:0}.party::after{background:linear-gradient(90deg,transparent 80%,#080607 100%)}
+  .brand{position:absolute;right:0;width:46.5%;top:12px}main{margin:0 auto;padding:84px 28px 30px;max-width:620px}h1{font-size:clamp(2rem,3.7vw,3.6rem)}}
+@media(prefers-reduced-motion:reduce){.party img{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<a class="brand" href="./"><img src="images/bp-logo.png" alt=""><span>Business Pro</span></a>
+<div class="party">
+  <img src="images/polly-party.jpg?v=2" alt="Polly at her snowy rooftop New Year's Eve party, with a glowing 2027 ball behind her">
+</div>
+<main>
+  <h1><span>Here I am!</span><span>You found me... finally!</span></h1>
+  <!-- 12/30 (Tom): two choices, one tap each. Yes = a message to us on the app they came from. No = it tells us by itself. -->
+  <p class="win">Congratulations! Want the free website for your business?</p>
+  <a class="ticket" id="yes" href="https://ig.me/m/businessprolocal207"><span class="in"><b>Yes, I want the website</b><small>Tap here and DM us the secret word on Instagram:</small><strong>CONFETTI</strong><small id="yes-note">First one wins it, a $199 value.</small></span></a>
+  <button type="button" class="play" id="no"><b>No, I'm just playing</b><small id="no-note">Tap here to tell us you found her.</small></button>
+  <form class="name" id="name" hidden><label for="who">Want to tell us who you are?</label><div><input id="who" maxlength="80" autocomplete="name" placeholder="Your name"><button type="submit">Send</button></div></form>
+  <p class="shh">Message not opening? DM the secret word to <b>Business&nbsp;Pro</b> on Facebook or <b>@businessprolocal207</b> on Instagram.</p>
+  <p class="shh">Comment "Found her!" on the post too, but don't give away her spot or the secret word!</p>
+  <a class="home" href="./">See what Business Pro does</a>
+</main>
+<script>
+(function(){
+  var c=document.getElementById("confetti"),x=c.getContext("2d"),W,H,bits=[],colors=["#ffd65c","#f1cd6b","#fff3c9","#c9962e","#ff5fa2","#5fd3ff","#b56bff"];
+  var still=matchMedia("(prefers-reduced-motion:reduce)").matches,last=0;
+  function size(){var d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);if(still)draw(0);}
+  function bit(y){return{x:Math.random()*W,y:y,w:6+Math.random()*7,h:9+Math.random()*9,v:70+Math.random()*120,s:Math.random()*6.3,r:Math.random()*6.3,t:1+Math.random()*3,c:colors[Math.floor(Math.random()*colors.length)],vx:0,vy:0};}
+  function draw(dt){
+    x.clearRect(0,0,W,H);
+    bits.forEach(function(b){
+      b.r+=b.t*dt;b.vx*=1-1.6*dt;b.vy+=(0-b.vy)*1.4*dt;
+      b.x+=(b.vx+Math.sin(b.r+b.s)*34)*dt;b.y+=(b.v+b.vy)*dt;
+      if(b.y>H+20){b.y=-20;b.x=Math.random()*W;b.vx=b.vy=0;}
+      x.save();x.translate(b.x,b.y);x.rotate(b.r);x.scale(1,Math.max(.15,Math.abs(Math.cos(b.r*1.7+b.s))));x.globalAlpha=.92;x.fillStyle=b.c;x.fillRect(-b.w/2,-b.h/2,b.w,b.h);x.restore();
+    });
+  }
+  size();addEventListener("resize",size);
+  var n=Math.min(190,Math.round(W/4)+70);
+  for(var i=0;i<n;i++){var b=bit(still?Math.random()*H:Math.random()*-H);bits.push(b);}
+  if(still){draw(0);return;}
+  for(i=0;i<110;i++){var p=bit(H*.32);p.x=W/2;var a=Math.random()*6.3,f=250+Math.random()*650;p.vx=Math.cos(a)*f;p.vy=Math.sin(a)*f-260;bits.push(p);} // the pop when the page opens
+  requestAnimationFrame(function go(now){var dt=Math.min(.04,(now-(last||now))/1000);last=now;draw(dt);requestAnimationFrame(go);});
+})();
+</script>
+<script>
+(function(){
+  var APP="instagram",yes=document.getElementById("yes"),no=document.getElementById("no"),note=document.getElementById("no-note"),form=document.getElementById("name"),vid="";
+  try{vid=localStorage.getItem("bp_polly")||"";if(!vid){vid=(Math.random().toString(36).slice(2)+Date.now().toString(36)).slice(0,30);localStorage.setItem("bp_polly",vid);}}catch(e){vid="guest"+Date.now();}
+  function tell(kind,name){return fetch("https://business-pro-local.onrender.com/polly-found",{method:"POST",keepalive:true,headers:{"Content-Type":"text/plain"},body:JSON.stringify({post:location.pathname.split("/").filter(Boolean).pop()||"NYE27",visitor:vid,kind:kind,name:name||""})}).then(function(r){if(!r.ok)throw 0;});}
+  yes.addEventListener("click",function(){ // the secret word is copied, we hear about it, and the message opens
+    var t=document.createElement("textarea");t.value="CONFETTI";t.style.cssText="position:fixed;opacity:0";document.body.appendChild(t);t.select();
+    try{if(document.execCommand("copy"))document.getElementById("yes-note").textContent="Copied! Paste it in the message and send it.";}catch(e){}t.remove();
+    tell(APP).catch(function(){});
+  });
+  no.addEventListener("click",function(){
+    no.disabled=true;note.textContent="Sending...";
+    tell("playing").then(function(){no.querySelector("b").textContent="Thanks for playing!";note.textContent="We got it. You found Polly!";form.hidden=false;},function(){no.disabled=false;note.textContent="That didn't go through. Tap here to try again.";});
+  });
+  form.addEventListener("submit",function(e){
+    e.preventDefault();var who=document.getElementById("who").value.trim(),b=form.querySelector("button");if(!who)return;b.disabled=true;
+    tell("playing",who).then(function(){form.hidden=true;no.querySelector("b").textContent="Thanks for playing, "+who+"!";},function(){b.disabled=false;b.textContent="Try again";});
+  });
+})();
+</script>
+<script src="visit.js?v=2" defer></script>
+</body>
+</html>
