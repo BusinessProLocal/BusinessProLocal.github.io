@@ -29,7 +29,10 @@ h1 span{display:block;background:var(--gold);-webkit-background-clip:text;backgr
 .ticket{position:relative;margin:14px auto 0;max-width:520px;padding:16px 26px 18px;color:#1c1203;background:var(--gold);border-radius:14px;
   -webkit-mask:radial-gradient(circle 13px at 0 50%,transparent 12.5px,#000 13px) left/51% 100% no-repeat,radial-gradient(circle 13px at 100% 50%,transparent 12.5px,#000 13px) right/51% 100% no-repeat;
   mask:radial-gradient(circle 13px at 0 50%,transparent 12.5px,#000 13px) left/51% 100% no-repeat,radial-gradient(circle 13px at 100% 50%,transparent 12.5px,#000 13px) right/51% 100% no-repeat}
-.ticket div{border:1.5px solid #3b270699;border-radius:8px;padding:12px 8px 14px;background:#fff3c9d9}
+.ticket,.play{display:block;width:100%;font:inherit;text-align:center;cursor:pointer}.ticket{border:0}.play{color:#fff}
+.ticket i,.play i{display:block;margin-top:5px;font-style:normal;font-weight:700;font-size:.95rem;text-decoration:underline}.play i{color:#efe6d3}
+.ticket:focus-visible .in,.play:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.ticket .in{display:block;border:1.5px solid #3b270699;border-radius:8px;padding:12px 8px 14px;background:#fff3c9d9}
 .ticket small{display:block;text-wrap:balance;font-size:1.02rem;font-weight:600}
 .ticket b{display:block;font-family:"Playfair Display",Georgia,serif;font-weight:800;font-size:clamp(2rem,10.4vw,3.3rem);line-height:1.1;letter-spacing:.04em}
 .play{max-width:520px;margin:14px auto 0;padding:13px 10px 14px;border:1.5px solid var(--line);border-radius:14px;background:#151012}
@@ -58,9 +61,10 @@ h1 span{display:block;background:var(--gold);-webkit-background-clip:text;backgr
   <h1><span>Here I am!</span><span>You found me... finally!</span></h1>
   <p class="win">Congratulations! Now send us a DM.</p>
   <!-- 12/30 (Tom): two different DMs, so we know right away who wants the website and who is just playing -->
-  <div class="ticket"><div><small>Want the free website for your business?<br>DM us the secret word:</small><b>CONFETTI</b><small>The first one wins it, a $199 value.</small></div></div>
-  <div class="play"><small>Just playing for fun? DM us:</small><b>I FOUND POLLY</b></div>
-  <p class="dm"><a href="https://www.facebook.com/share/18MLcRgNsV/">DM on Facebook</a><a href="https://ig.me/m/businessprolocal207">DM on Instagram</a></p>
+  <!-- tap either one: it copies the words, ready to paste into the DM -->
+  <button type="button" class="ticket" data-copy="CONFETTI"><span class="in"><small>Want the free website for your business?<br>DM us the secret word:</small><b>CONFETTI</b><small>The first one wins it, a $199 value.</small><i>Tap to copy</i></span></button>
+  <button type="button" class="play" data-copy="I FOUND POLLY"><small>Just playing for fun? DM us:</small><b>I FOUND POLLY</b><i>Tap to copy</i></button>
+  <p class="dm"><a href="https://m.me/61595638591277">DM on Facebook</a><a href="https://ig.me/m/businessprolocal207">DM on Instagram</a></p>
   <p class="shh">Comment "Found her!" on the post too, but don't give away her spot or the secret word!</p>
   <a class="home" href="./">See what Business Pro does</a>
 </main>
@@ -86,6 +90,16 @@ h1 span{display:block;background:var(--gold);-webkit-background-clip:text;backgr
   for(i=0;i<110;i++){var p=bit(H*.32);p.x=W/2;var a=Math.random()*6.3,f=250+Math.random()*650;p.vx=Math.cos(a)*f;p.vy=Math.sin(a)*f-260;bits.push(p);} // the pop when the page opens
   requestAnimationFrame(function go(now){var dt=Math.min(.04,(now-(last||now))/1000);last=now;draw(dt);requestAnimationFrame(go);});
 })();
+</script>
+<script>
+document.querySelectorAll("[data-copy]").forEach(function(b){
+  var note=b.querySelector("i");
+  b.addEventListener("click",function(){
+    var word=b.dataset.copy,ok=function(){note.textContent="Copied! Now tap a DM button and paste it.";setTimeout(function(){note.textContent="Tap to copy";},6000);};
+    function old(){var t=document.createElement("textarea");t.value=word;t.style.cssText="position:fixed;opacity:0";document.body.appendChild(t);t.select();try{if(document.execCommand("copy"))ok();}catch(e){}t.remove();}
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(word).then(ok,old);else old();
+  });
+});
 </script>
 <script src="visit.js?v=2" defer></script>
 </body>
