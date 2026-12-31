@@ -30,6 +30,7 @@ h1 span{display:block;background:var(--gold);-webkit-background-clip:text;backgr
   -webkit-mask:radial-gradient(circle 13px at 0 50%,transparent 12.5px,#000 13px) left/51% 100% no-repeat,radial-gradient(circle 13px at 100% 50%,transparent 12.5px,#000 13px) right/51% 100% no-repeat;
   mask:radial-gradient(circle 13px at 0 50%,transparent 12.5px,#000 13px) left/51% 100% no-repeat,radial-gradient(circle 13px at 100% 50%,transparent 12.5px,#000 13px) right/51% 100% no-repeat}
 .ticket,.play{display:block;width:100%;font:inherit;text-align:center;text-decoration:none;cursor:pointer}
+.ticket{border:0}
 .ticket .in{display:block;border:1.5px solid #3b270699;border-radius:8px;padding:12px 8px 14px;background:#fff3c9d9}
 .ticket small,.play small{display:block;text-wrap:balance;font-size:1.02rem;font-weight:600}
 .ticket b,.play b{display:block;font-family:"Playfair Display",Georgia,serif;font-weight:800;font-size:clamp(1.35rem,6.5vw,2rem);line-height:1.2;margin-bottom:5px}
@@ -38,7 +39,7 @@ h1 span{display:block;background:var(--gold);-webkit-background-clip:text;backgr
 .ticket:focus-visible .in,.play:focus-visible{outline:3px solid #fff;outline-offset:2px}.play:disabled{cursor:default}
 .name{max-width:520px;margin:12px auto 0}.name[hidden]{display:none}.name label{display:block;font-weight:600;margin-bottom:6px}.name div{display:flex;gap:10px}
 .name input{flex:1;min-width:0;min-height:50px;padding:8px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:#111;font:inherit}
-.name button{min-height:50px;padding:8px 22px;border:0;border-radius:12px;background:#ffe59a;color:#151012;font:inherit;font-weight:800;cursor:pointer}
+.name .go{display:flex;align-items:center;text-decoration:none;white-space:nowrap}.name .go,.name button{min-height:50px;padding:8px 22px;border:0;border-radius:12px;background:#ffe59a;color:#151012;font:inherit;font-weight:800;cursor:pointer}
 .win{margin:10px auto 0;font-size:1.22rem;font-weight:700;text-wrap:balance}
 .shh{margin:18px auto 0;max-width:30em;font-size:1rem;color:#efe6d3;text-wrap:balance}
 .home{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;color:#ffe59a;font-weight:700}
@@ -59,7 +60,9 @@ h1 span{display:block;background:var(--gold);-webkit-background-clip:text;backgr
   <h1><span>Here I am!</span><span>You found me... finally!</span></h1>
   <!-- 12/30 (Tom): two choices, one tap each. Yes = a message to us on the app they came from. No = it tells us by itself. -->
   <p class="win">Congratulations! Want the free website for your business?</p>
-  <a class="ticket" id="yes" href="https://ig.me/m/businessprolocal207"><span class="in"><b>Yes, I want the website</b><small>Tap here and DM us the secret word on Instagram:</small><strong>CONFETTI</strong><small id="yes-note">First one wins it, a $199 value.</small></span></a>
+  <button type="button" class="ticket" id="yes"><span class="in"><b>Yes, I want the website</b><small>Tap here, then DM us the secret word on Instagram:</small><strong>CONFETTI</strong><small id="yes-note">First one wins it,<br>a $199 value.</small></span></button>
+  <!-- 12/30 (Tom): their name first, so the text we get says who it is -->
+  <form class="name" id="yes-name" hidden><label for="want">First, what's your name?</label><div><input id="want" maxlength="80" autocomplete="name" placeholder="Your name"><a class="go" id="dm" href="https://ig.me/m/businessprolocal207">Open DM</a></div></form>
   <button type="button" class="play" id="no"><b>No, I'm just playing</b><small id="no-note">Tap here to tell us you found her.</small></button>
   <form class="name" id="name" hidden><label for="who">Want to tell us who you are?</label><div><input id="who" maxlength="80" autocomplete="name" placeholder="Your name"><button type="submit">Send</button></div></form>
   <p class="shh">Message not opening? DM the secret word to <b>Business&nbsp;Pro</b> on Facebook or <b>@businessprolocal207</b> on Instagram.</p>
@@ -94,10 +97,14 @@ h1 span{display:block;background:var(--gold);-webkit-background-clip:text;backgr
   var APP="instagram",yes=document.getElementById("yes"),no=document.getElementById("no"),note=document.getElementById("no-note"),form=document.getElementById("name"),vid="";
   try{vid=localStorage.getItem("bp_polly")||"";if(!vid){vid=(Math.random().toString(36).slice(2)+Date.now().toString(36)).slice(0,30);localStorage.setItem("bp_polly",vid);}}catch(e){vid="guest"+Date.now();}
   function tell(kind,name){return fetch("https://business-pro-local.onrender.com/polly-found",{method:"POST",keepalive:true,headers:{"Content-Type":"text/plain"},body:JSON.stringify({post:location.pathname.split("/").filter(Boolean).pop()||"NYE27",visitor:vid,kind:kind,name:name||""})}).then(function(r){if(!r.ok)throw 0;});}
-  yes.addEventListener("click",function(){ // the secret word is copied, we hear about it, and the message opens
+  var ask=document.getElementById("yes-name"),want=document.getElementById("want"),dm=document.getElementById("dm"),hint=document.getElementById("yes-note");
+  yes.addEventListener("click",function(){ask.hidden=false;want.focus();ask.scrollIntoView({block:"center"});});
+  ask.addEventListener("submit",function(e){e.preventDefault();dm.click();});
+  dm.addEventListener("click",function(e){ // no name yet: ask once more. Then the word is copied, we hear about it, and the message opens
+    var who=want.value.trim();if(!who&&!want.dataset.asked){e.preventDefault();want.dataset.asked="1";want.placeholder="Type your name";want.focus();return;}
     var t=document.createElement("textarea");t.value="CONFETTI";t.style.cssText="position:fixed;opacity:0";document.body.appendChild(t);t.select();
-    try{if(document.execCommand("copy"))document.getElementById("yes-note").textContent="Copied! Paste it in the message and send it.";}catch(e){}t.remove();
-    tell(APP).catch(function(){});
+    try{if(document.execCommand("copy"))hint.textContent="Copied! Paste it in the message and send it.";}catch(x){}t.remove();
+    tell(APP,who).catch(function(){});
   });
   no.addEventListener("click",function(){
     no.disabled=true;note.textContent="Sending...";
