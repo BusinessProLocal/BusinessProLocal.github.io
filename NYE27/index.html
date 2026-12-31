@@ -26,13 +26,16 @@ main{position:relative;z-index:2;max-width:640px;margin:-26px auto 0;padding:0 1
 h1{margin:0;font-family:"Playfair Display",Georgia,serif;font-weight:800;line-height:1.08;font-size:clamp(1.6rem,8.1vw,3.9rem);filter:drop-shadow(0 3px 10px #000)}
 h1 span{display:block;background:var(--gold);-webkit-background-clip:text;background-clip:text;color:transparent;padding:.04em 0 .1em}
 /* the ticket: gold card, a notch cut out of each side, a torn line across the middle */
-.ticket{position:relative;margin:20px auto 0;max-width:520px;padding:16px 26px 18px;color:#1c1203;background:var(--gold);border-radius:14px;
+.ticket{position:relative;margin:14px auto 0;max-width:520px;padding:16px 26px 18px;color:#1c1203;background:var(--gold);border-radius:14px;
   -webkit-mask:radial-gradient(circle 13px at 0 50%,transparent 12.5px,#000 13px) left/51% 100% no-repeat,radial-gradient(circle 13px at 100% 50%,transparent 12.5px,#000 13px) right/51% 100% no-repeat;
   mask:radial-gradient(circle 13px at 0 50%,transparent 12.5px,#000 13px) left/51% 100% no-repeat,radial-gradient(circle 13px at 100% 50%,transparent 12.5px,#000 13px) right/51% 100% no-repeat}
 .ticket div{border:1.5px solid #3b270699;border-radius:8px;padding:12px 8px 14px;background:#fff3c9d9}
-.ticket small{display:block;font-size:1.02rem;font-weight:600}
+.ticket small{display:block;text-wrap:balance;font-size:1.02rem;font-weight:600}
 .ticket b{display:block;font-family:"Playfair Display",Georgia,serif;font-weight:800;font-size:clamp(2rem,10.4vw,3.3rem);line-height:1.1;letter-spacing:.04em}
-.win{margin:20px auto 0;font-size:1.22rem;font-weight:700;text-wrap:balance}
+.play{max-width:520px;margin:14px auto 0;padding:13px 10px 14px;border:1.5px solid var(--line);border-radius:14px;background:#151012}
+.play small{display:block;font-size:1.02rem;font-weight:600}
+.play b{display:block;font-family:"Playfair Display",Georgia,serif;font-weight:800;font-size:clamp(1.35rem,6.6vw,2rem);line-height:1.2;letter-spacing:.03em;color:#ffe59a}
+.win{margin:10px auto 0;font-size:1.22rem;font-weight:700;text-wrap:balance}
 .dm{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:520px;margin:18px auto 0}
 .dm a{display:flex;align-items:center;justify-content:center;min-height:54px;padding:8px;border:1.5px solid var(--line);border-radius:12px;background:#151012;color:#ffe59a;font-weight:800;font-size:1.04rem;text-decoration:none}
 .dm a:hover,.dm a:focus-visible{background:#ffe59a;color:#151012;outline:2px solid #fff;outline-offset:2px}
@@ -53,10 +56,12 @@ h1 span{display:block;background:var(--gold);-webkit-background-clip:text;backgr
 </div>
 <main>
   <h1><span>Here I am!</span><span>You found me... finally!</span></h1>
-  <div class="ticket"><div><small>The secret word is</small><b>CONFETTI</b></div></div>
-  <p class="win">Be the first to DM it to us and win a free website for your business, a $199 value.</p>
+  <p class="win">Congratulations! Now send us a DM.</p>
+  <!-- 12/30 (Tom): two different DMs, so we know right away who wants the website and who is just playing -->
+  <div class="ticket"><div><small>Want the free website for your business?<br>DM us the secret word:</small><b>CONFETTI</b><small>The first one wins it, a $199 value.</small></div></div>
+  <div class="play"><small>Just playing for fun? DM us:</small><b>I FOUND POLLY</b></div>
   <p class="dm"><a href="https://www.facebook.com/share/18MLcRgNsV/">DM on Facebook</a><a href="https://ig.me/m/businessprolocal207">DM on Instagram</a></p>
-  <p class="shh">Comment "Found her!" on the post, but don't give away her spot or the secret word!</p>
+  <p class="shh">Comment "Found her!" on the post too, but don't give away her spot or the secret word!</p>
   <a class="home" href="./">See what Business Pro does</a>
 </main>
 <script>
