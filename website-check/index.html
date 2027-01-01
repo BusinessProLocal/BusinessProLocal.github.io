@@ -269,7 +269,7 @@ nav.site-nav .site-burger-panel a:hover{background:#f4f4f5}
   <p class="foot">Proudly serving all of Maine. Have a question? <a href="sms:+12075604262">Message us</a> anytime.</p>
 </main>
 
-<script src="website-check/examples.js?v=20261129a"></script>
+<script src="website-check/examples.js?v=20270101a"></script>
 <script>
 /* 11/20 (Tom + Claude): Free Website Check — send the form to the server, show the report. */
 (function () {
@@ -310,7 +310,7 @@ nav.site-nav .site-burger-panel a:hover{background:#f4f4f5}
       button = '<a class="cta" href="get-started/">Get Started</a>';
     }
     var checked = report.kind === "checked";
-    return '<div class="next"><p>Business Pro builds websites that pass ' + (checked ? 'every one of these checks' : 'all 17 of our checks') + '.</p>' +
+    return '<div class="next"><p>Business Pro builds websites that pass ' + (checked ? 'every one of these checks' : 'all 18 of our checks') + '.</p>' +
       '<p style="font-weight:600">' + line + '</p>' + button + '<a class="cta ghost" href="demos/">See Demos</a></div>' +
       '<p style="text-align:center"><button class="again" type="button" id="again">Check another website</button></p>';
   }
@@ -349,8 +349,8 @@ nav.site-nav .site-burger-panel a:hover{background:#f4f4f5}
 
   // 11/29 (Tom): red "Customers are leaving" box under the score — the worst misses first (up to 3),
   // the ones that cost the most customers tagged "Big one". The full list of checks still follows.
-  var LEAVING_ORDER = ["call", "phone", "fit", "gbp", "secure", "contact", "speed", "social", "pages"];
-  var BIG_ONES = { call: 1, phone: 1, fit: 1, gbp: 1, secure: 1 };
+  var LEAVING_ORDER = ["address", "call", "phone", "fit", "gbp", "secure", "contact", "speed", "social", "pages"];
+  var BIG_ONES = { address: 1, call: 1, phone: 1, fit: 1, gbp: 1, secure: 1 };
   function leavingBox(fails) {
     var worst = LEAVING_ORDER.map(function (id) { return fails.filter(function (c) { return c.id === id; })[0]; })
       .filter(Boolean).slice(0, 3);

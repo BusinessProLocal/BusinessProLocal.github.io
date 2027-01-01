@@ -59,6 +59,17 @@
         with: gpc("cedar shake roofing near me", result(mark, BIZ, HOST + "/cedar-shake", "Cedar Shake Roofing | " + BIZ, "Cedar shake roofs installed and repaired. Free estimates.", "", "hl-good") + COMP)
       }
     } },
+    // 1/1 (Tom, Ashley's Cleaning): their page sits on the end of somebody else's address
+    address: { views: {
+      "Phone example": {
+        without: phone('<div class="mx-search">' + HOST + '</div><div class="mx-hero"><b>Somebody Else\'s Business</b><p>Not the one they were looking for</p></div><div class="mx-note">They typed in your web address and a different business came up.</div>'),
+        with: phone('<div class="mx-search">your-own-name.com</div><div class="mx-hero"><b>' + BIZ + '</b><p>Right where they expected you</p><div class="mx-btn">📞 Tap to Call</div></div>')
+      },
+      "Computer example": {
+        without: pc(tab(globe, "Somebody Else", true), HOST, page('<div class="mx-hero"><b>Somebody Else\'s Business</b><p>Not the one they were looking for</p></div>')) + '<div class="mx-note">They typed in your web address and a different business came up.</div>',
+        with: pc(tab(mark, BIZ, true), "your-own-name.com", page('<div class="mx-hero"><b>' + BIZ + '</b><p>Right where they expected you</p></div>')) + '<div class="mx-note good">Your own address brings them straight to you.</div>'
+      }
+    } },
     call: { views: {
       "Phone example": {
         without: phone('<div class="mx-hero"><b>' + BIZ + '</b><div class="mx-plain">Call us: (207) 555-0123</div></div><div class="mx-note">Tapping the number does nothing. They have to write it down.</div>'),
